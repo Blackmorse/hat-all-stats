@@ -19,6 +19,8 @@ import chpp.matchesarchive.MatchesArchiveRequest
 import chpp.matchesarchive.models.MatchesArchive
 import chpp.playerdetails.PlayerDetailsRequest
 import chpp.playerdetails.models.PlayerDetails
+import chpp.players.PlayersRequest
+import chpp.players.models.Players
 import chpp.search.SearchRequest
 import chpp.search.models.Search
 import chpp.teamdetails.TeamDetailsRequest
@@ -286,4 +288,7 @@ class ChppService private (chppClient: ChppClient,
     
   def managerCompendium(accessConfig: AccessConfig): IO[HattidError, ManagerCompendium] =
     chppClient.executeZio[ManagerCompendium, ManagerCompendiumRequest](ManagerCompendiumRequest(), Some(accessConfig))
+
+  def players(accessConfig: AccessConfig, teamId: Long): IO[HattidError, Players] =
+    chppClient.executeZio[Players, PlayersRequest](PlayersRequest(teamId = Some(teamId), includeMatchInfo = Some(false)), Some(accessConfig))
 }

@@ -25,5 +25,12 @@ extension (error: HattidError) {
     case OauthError(exception) => Response.internalServerError(exception.getMessage)
     case OauthRequestTokenDoesntExist => Response.badRequest("Request token expired or doesn't exist")
     case BuyMeCoffeeError(_) => Response.badGateway("Failed to get donations from Buy Me a Coffee")
+    case OpenAIError(_) => Response.badGateway("Failed to communicate with OpenAI")
+    // 4xx are caused by the user's input (invalid key, unknown model, exhausted quota), so they are passed through
+    case OpenAIApiError(status, message) if status >= 400 && status < 500 =>
+      Response.text(message).status(Status.fromInt(status))
+    case OpenAIApiError(_, message) => Response.badGateway(s"OpenAI error: $message")
+    case OpenAITimeoutError => Response.text("OpenAI did not respond in time").status(Status.GatewayTimeout)
+    case NotValidAnswerFromOpenAI(_) => Response.badGateway("Unexpected answer from OpenAI")
   }
 }

@@ -1,0 +1,4 @@
+clickhouse-driver
+trafilatura
+openai
+langchain-text-splitters

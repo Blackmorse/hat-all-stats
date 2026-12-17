@@ -11,10 +11,16 @@ import zio.cache.{Cache, Lookup}
 object OauthCache {
   type CacheType = Cache[String, HattidError, UserContext]
   
+  private val successTimeToLive = 1.hour
+
+  // Only successful lookups are kept. A failure (CHPP down, unknown token) expires immediately,
+  // so the user's next request looks it up again instead of getting the cached error for an hour
+  def timeToLive(exit: Exit[HattidError, UserContext]): Duration =
+    if (exit.isSuccess) successTimeToLive else Duration.Zero
+
   val make: ZLayer[ClickhousePool & ChppService, Nothing, CacheType] = ZLayer.fromZIO {
-    Cache.make(
+    Cache.makeWith(
       capacity = 1000,
-      timeToLive = 1.hour,
       lookup = Lookup({ (key: String) => 
         for {
           chppService  <- ZIO.service[ChppService]
@@ -28,6 +34,6 @@ object OauthCache {
           )
         )
       })
-    )
+    )(timeToLive)
   }
 }
