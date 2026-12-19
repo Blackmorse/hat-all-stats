@@ -3,14 +3,14 @@ package com.blackmorse.hattid.web.openai
 import chpp.commonmodels.MatchType
 import chpp.matchdetails.models.{Arena, Booking, BookingType, Goal, HomeAwayTeam, Injury, InjuryType, Match, MatchDetails, WeatherId}
 import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
-import com.blackmorse.hattid.web.databases.requests.openai.HattrickRulesRequest
+import com.blackmorse.hattid.web.databases.requests.openai.{HattrickRulesRequest, MatchPlayersRequest, TeamRecentMatchesRequest}
 import com.blackmorse.hattid.web.models.web.*
-import com.blackmorse.hattid.web.openai.models.ToolPlayer
+import com.blackmorse.hattid.web.openai.models.{ToolLineups, ToolMatches, ToolPlayer}
 import com.blackmorse.hattid.web.openai.models.openaiapi.*
-import com.blackmorse.hattid.web.openai.models.tools.{GetHattrickRulesRequest, GetMatchDetailsRequest, GetMatchesRequest}
+import com.blackmorse.hattid.web.openai.models.tools.{GetHattrickRulesRequest, GetLineupsRequest, GetMatchDetailsRequest, GetMatchesRequest}
 import com.blackmorse.hattid.web.service.ChppService
 import com.blackmorse.hattid.web.webclients.AccessConfig
-import zio.{Ref, ZIO}
+import zio.{Clock, Ref, ZIO}
 import zio.http.Client
 import zio.json.*
 import zio.json.ast.Json
@@ -49,7 +49,7 @@ object OpenAIResponseHandler {
   type ToolEnv = Client & ClickhousePool & OpenAI & ChppService
 
   // Upper bound on model -> tools -> model round trips for a single question
-  val maxToolRounds = 5
+  val maxToolRounds = 10
   private val toolsParallelism = 4
 
   // Streams the answer to `history`, running the tools that the model requests in between
@@ -140,8 +140,19 @@ object OpenAIResponseHandler {
         for {
           request     <- parseArguments[GetMatchesRequest](call)
           chppService <- ZIO.service[ChppService]
-          matches     <- chppService.nearestMatches(teamId = request.teamId)
-        } yield matches.toJson
+          matches     <- chppService.matches(teamId = request.teamId)
+          now         <- Clock.currentDateTime.map(dateTime => Date.from(dateTime.toInstant))
+          toolMatches <- ZIO.fromEither(ToolMatches.fromChpp(matches, request, now)).mapError(BadRequestError(_))
+        } yield toolMatches.toJson
+
+      case "get_lineups" =>
+        for {
+          request <- parseArguments[GetLineupsRequest](call)
+          count   <- if (request.count >= 1 && request.count <= ToolLineups.maxCount) ZIO.succeed(request.count)
+                     else ZIO.fail(BadRequestError(s"count must be from 1 to ${ToolLineups.maxCount}"))
+          matches <- TeamRecentMatchesRequest.execute(request.teamId, count)
+          players <- MatchPlayersRequest.execute(request.teamId, matches)
+        } yield ToolLineups.fromRows(request.teamId, matches, players).toJson
 
       case "get_match_details" =>
         for {

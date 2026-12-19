@@ -28,6 +28,7 @@ object ChatEvent {
     case "get_players" => "Looking up your players"
     case "get_matches" => "Looking up matches"
     case "get_match_details" => "Looking up match details"
+    case "get_lineups" => "Looking up lineups"
     case _ => "Working on it"
   })
 
