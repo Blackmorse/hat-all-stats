@@ -13,14 +13,16 @@ import LeagueUnitRedirect from './common/redirect/LeagueUnitRedirect'
 import TeamRedirect from './common/redirect/TeamRedirect'
 import './main.css'
 import Player from './player/Player';
+import ChatbotLayout from './chatbot/ChatbotLayout';
 import { createContext, useEffect, useState } from 'react';
 import { UserContext } from './rest/models/UserContext';
 import { userContext } from './rest/clients/AuthClient';
 
-export const AuthContext = createContext<UserContext | null>(null)
+// undefined while the user context is still loading, null when the user is not logged in
+export const AuthContext = createContext<UserContext | null | undefined>(undefined)
 
 function App() {
-  const [auth, setAuth] = useState<UserContext | null>(null)
+  const [auth, setAuth] = useState<UserContext | null | undefined>(undefined)
 
   useEffect(() => {
     const requestToken = localStorage.getItem("request_token")
@@ -34,7 +36,7 @@ function App() {
       } else {
         setAuth(null)
       }
-    })
+    }).catch(() => setAuth(null))
   }, [])
 
   return (<>
@@ -53,6 +55,7 @@ function App() {
         <Route path="/team/teamOverview" element={<TeamRedirect />} />
         <Route path="/team/:teamId" element={<Team />} />
         <Route path="/player/:playerId" element={<Player />} />
+        <Route path="/chatbot" element={<ChatbotLayout />} />
       </Routes>
     </Router>
     <CookieWidget />

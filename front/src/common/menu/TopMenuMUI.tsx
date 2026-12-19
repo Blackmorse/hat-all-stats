@@ -1,11 +1,12 @@
 import { useContext, type JSX } from 'react'
-import { AppBar, Box, Button, Container, Divider, IconButton, Link, Menu, MenuItem } from "@mui/material";
+import { AppBar, Box, Button, Chip, Container, Divider, IconButton, Link, Menu, MenuItem } from "@mui/material";
 import { useState } from "react";
 import MenuIcon from '@mui/icons-material/Menu';
 import { AccountCircle } from '@mui/icons-material';
 import { UserContext } from '../../rest/models/UserContext';
 import { AuthContext } from '../../App';
-import { requestToken } from '../../rest/clients/AuthClient';
+import { loginWithHattrick } from '../../rest/clients/AuthClient';
+import { useTranslation } from 'react-i18next';
 
 export interface Props<LevelProps> {
     selectBox?: JSX.Element 
@@ -23,7 +24,7 @@ export interface TopMenuLink {
 }
 
 
-const AuthPanel = (props: { userContext: UserContext | null }) => {
+const AuthPanel = (props: { userContext: UserContext | null | undefined }) => {
 	const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
 	const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
 		setAnchorElUser(event.currentTarget);
@@ -32,15 +33,7 @@ const AuthPanel = (props: { userContext: UserContext | null }) => {
 		setAnchorElUser(null);
 	};
 
-	const loginHandler = async () => {
-		localStorage.removeItem("request_token")
-		const response = await requestToken()
-		if (response.status === 200) {
-			const url = response.data
-			console.log(url)
-			window.location.href = url
-		}
-	}
+	const loginHandler = loginWithHattrick
 
 	if (props.userContext) {
 		return <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
@@ -85,6 +78,27 @@ const AuthPanel = (props: { userContext: UserContext | null }) => {
 	return <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
 		<Button onClick={loginHandler} color="inherit" sx={{ padding: 1, margin: 0, minWidth: 'unset' }} href=''>Log In</Button>
 	</Box>
+}
+
+const ChatbotLink = () => {
+	const t = useTranslation().t
+	return <Button href='/chatbot' color="inherit"
+		sx={{
+			textTransform: 'none',
+			fontSize: '1.1rem',
+			whiteSpace: 'nowrap',
+			gap: 0.75,
+			'&:hover': {
+				color: 'inherit',
+				textDecoration: 'none',
+				backgroundColor: 'rgba(255, 255, 255, 0.15)',
+			},
+		}}
+	>
+		{t('chatbot.menu')}
+		<Chip label={t('chatbot.beta')} size="small"
+			sx={{ height: 18, fontSize: '0.7rem', fontWeight: 'bold', color: '#0a720a', backgroundColor: '#ffd54f' }} />
+	</Button>
 }
 
 export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
@@ -158,8 +172,11 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 						</Button>
 					})}
 				</Box>
+				<Box sx={{ marginLeft: 'auto' }}>
+					<ChatbotLink />
+				</Box>
 				<Box
-					sx={{ height: 40, marginLeft: 'auto' }}
+					sx={{ height: 40 }}
 				>
 					<Link href='/about'>
 						<img className='logo' src="/logo.png" alt="logo" style={{ height: 40, marginLeft: 'auto' }} />
@@ -167,7 +184,7 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 				</Box>
 				{authPanel}
 			</Box>
-			<Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
+			<Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
 				<IconButton
 					size="large"
 					aria-label="account of current user"
@@ -217,8 +234,11 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 					{selectBox}
 
 				</Menu>
+				<Box sx={{ marginLeft: 'auto' }}>
+					<ChatbotLink />
+				</Box>
 				<Box
-					sx={{ height: 40, marginLeft: 'auto' }}
+					sx={{ height: 40 }}
 				>
 					<Link href='/about'>
 						<img className='logo' src="/logo.png" alt="logo" style={{ height: 40, marginLeft: 'auto' }} />

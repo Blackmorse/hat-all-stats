@@ -1,0 +1,5 @@
+/* The Buy Me a Coffee widget button and its popup, see Chatbot.tsx */
+body.chatbot-page #bmc-wbtn,
+body.chatbot-page #bmc-iframe {
+	display: none !important;
+}
