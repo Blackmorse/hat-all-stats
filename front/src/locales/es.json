@@ -255,5 +255,25 @@
     "match.consider_tactics_skill": "Considere la habilidad táctica",
     "match.consider_set_pieces": "Considere el nivel de jugadas a balón parado",
 
-    "selectors.all": "Todo"
+    "selectors.all": "Todo",
+    "donations.button": "Apoya a Hattid",
+    "donations.title": "Ayuda a mantener Hattid",
+    "donations.text": "Hattid es gratis y no tiene anuncios. Guarda los datos de Hattrick de más de 20 temporadas y nunca se borra nada. El servidor y el almacenamiento de todo este historial cuestan unos {{goal}} al mes, y los pago yo mismo. Si Hattid te resulta útil, invítame a un café.",
+    "donations.text_no_goal": "Hattid es gratis y no tiene anuncios. Guarda los datos de Hattrick de más de 20 temporadas y nunca se borra nada. El servidor y el almacenamiento de todo este historial los pago yo mismo. Si Hattid te resulta útil, invítame a un café.",
+    "donations.progress": "Este mes: {{collected}} de {{goal}}",
+    "donations.covered": "Los costes de este mes están cubiertos. ¡Gracias!",
+    "donations.buy_coffee": "Invítame a un café",
+    "about.title": "Acerca de Hattid",
+    "about.intro": "Hattid (antes AlltidLike) recopila estadísticas de los equipos, jugadores y partidos de las ligas de <hattrick>Hattrick</hattrick> de todos los países. Todos los datos provienen de la API oficial CHPP de Hattrick.",
+    "about.history": "Hattid contiene datos de más de 20 temporadas y no se borra nada. Puedes abrir cualquier temporada y jornada pasada y ver las estadísticas tal como eran en ese momento.",
+    "about.levels": "Las estadísticas están disponibles en cinco niveles: Mundo, País, División (I, II, III, …), Liga y Equipo. Elige una temporada y una jornada para ver las estadísticas de ese momento.",
+    "about.features_title": "Qué puedes encontrar aquí:",
+    "about.feature_teams": "Valoraciones de equipos y ligas, salarios y TSI, edad y lesiones, tarjetas, puntos y goles, clubes de fans, rachas de victorias y trofeos.",
+    "about.feature_players": "Estadísticas de jugadores por temporada y jornada: goles y partidos, valoraciones, salarios y TSI, tarjetas y lesiones, y el equipo ideal de cada jornada.",
+    "about.feature_matches": "Los mejores partidos y los más sorprendentes, los partidos con más espectadores, ascensos y promociones.",
+    "about.feature_team_tools": "Para cada equipo: un resumen, sus partidos, rankings de equipos, comparación con otros equipos, equipos creados al mismo tiempo y el Match Analyzer.",
+    "about.updates": "Los datos se actualizan una vez por semana, unas horas después de la jornada de liga de cada país.",
+    "about.start": "Empieza a explorar desde el <overview>resumen mundial</overview>. ¡Que te diviertas!",
+    "about.contact": "¿Tienes una pregunta o una idea, o has encontrado un error? Escríbeme en <hattrick>Hattrick</hattrick>, en el <telegram>canal de Telegram</telegram> o en <github>GitHub</github>.",
+    "about.rate": "También puedes ayudar <rate>valorando Hattid en Hattrick</rate>."
 }

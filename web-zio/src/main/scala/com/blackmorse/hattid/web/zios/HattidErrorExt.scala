@@ -24,5 +24,6 @@ extension (error: HattidError) {
     case TeamNotFoundError(_) => Response(Status.NoContent)
     case OauthError(exception) => Response.internalServerError(exception.getMessage)
     case OauthRequestTokenDoesntExist => Response.badRequest("Request token expired or doesn't exist")
+    case BuyMeCoffeeError(_) => Response.badGateway("Failed to get donations from Buy Me a Coffee")
   }
 }

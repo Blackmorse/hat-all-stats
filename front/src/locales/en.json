@@ -257,5 +257,25 @@
     "match.consider_tactics_skill": "Consider tactics skill",
     "match.consider_set_pieces": "Consider set pieces levels",
 
-    "selectors.all": "All"
+    "selectors.all": "All",
+    "donations.button": "Help Hattid",
+    "donations.title": "Help keep Hattid running",
+    "donations.text": "Hattid is free and has no ads. It keeps more than 20 seasons of Hattrick data, and nothing is ever deleted. The server and the storage for all this history cost about {{goal}} a month, which I pay myself. If Hattid is useful to you, please consider buying me a coffee.",
+    "donations.text_no_goal": "Hattid is free and has no ads. It keeps more than 20 seasons of Hattrick data, and nothing is ever deleted. I pay for the server and the storage for all this history myself. If Hattid is useful to you, please consider buying me a coffee.",
+    "donations.progress": "This month: {{collected}} of {{goal}}",
+    "donations.covered": "This month's costs are covered. Thank you!",
+    "donations.buy_coffee": "Buy me a coffee",
+    "about.title": "About Hattid",
+    "about.intro": "Hattid (formerly AlltidLike) collects statistics about the teams, players and matches of the <hattrick>Hattrick</hattrick> leagues in every country. All data comes from the official Hattrick CHPP API.",
+    "about.history": "Hattid holds more than 20 seasons of data, and nothing is deleted. You can open any past season and round and see the statistics as they were at that time.",
+    "about.levels": "Statistics are available at five levels: World, Country, Division (I, II, III, …), League and Team. Choose a season and a round to see the statistics for that moment.",
+    "about.features_title": "What you can find here:",
+    "about.feature_teams": "Team and league ratings, salaries and TSI, age and injuries, cards, points and goals, fan clubs, winning streaks and trophies.",
+    "about.feature_players": "Player season and round statistics: goals and games, ratings, salaries and TSI, cards and injuries, and the dream team of each round.",
+    "about.feature_matches": "The best and the most surprising matches, matches with the most spectators, promotions and qualifiers.",
+    "about.feature_team_tools": "For every team: an overview, its matches, team rankings, comparison with other teams, teams started at the same time, and the Match Analyzer.",
+    "about.updates": "Data is updated once a week, a few hours after the league round in each country.",
+    "about.start": "Start exploring from the <overview>World overview</overview>, and have fun!",
+    "about.contact": "Have a question or an idea, or found a bug? Write to me on <hattrick>Hattrick</hattrick>, in the <telegram>Telegram channel</telegram> or on <github>GitHub</github>.",
+    "about.rate": "You can also help by <rate>rating Hattid on Hattrick</rate>."
   }

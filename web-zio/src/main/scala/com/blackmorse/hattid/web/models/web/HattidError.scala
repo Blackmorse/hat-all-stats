@@ -23,6 +23,9 @@ case class OauthError(exception: Throwable) extends HattidError
 
 case object OauthRequestTokenDoesntExist extends HattidError
 
+// Network, status or decoding failure while talking to the Buy Me a Coffee API
+case class BuyMeCoffeeError(description: String) extends HattidError
+
 object NotFoundError {
   val PLAYER: String = "PLAYER"
   val TEAM: String = "TEAM"

@@ -254,6 +254,26 @@
     "match.consider_tactics_skill": "Betrachten Sie taktisches Geschick",
     "match.consider_set_pieces": "Betrachten Sie das Niveau der Standardsituationen",
 
-    "selectors.all": "Alle"
+    "selectors.all": "Alle",
+    "donations.button": "Hattid unterstützen",
+    "donations.title": "Hilf mit, Hattid am Laufen zu halten",
+    "donations.text": "Hattid ist kostenlos und werbefrei. Es speichert die Hattrick-Daten von mehr als 20 Saisons, und nichts wird je gelöscht. Der Server und der Speicher für diese ganze Historie kosten etwa {{goal}} im Monat, die ich selbst bezahle. Wenn dir Hattid nützt, spendiere mir doch einen Kaffee.",
+    "donations.text_no_goal": "Hattid ist kostenlos und werbefrei. Es speichert die Hattrick-Daten von mehr als 20 Saisons, und nichts wird je gelöscht. Den Server und den Speicher für diese ganze Historie bezahle ich selbst. Wenn dir Hattid nützt, spendiere mir doch einen Kaffee.",
+    "donations.progress": "Diesen Monat: {{collected}} von {{goal}}",
+    "donations.covered": "Die Kosten für diesen Monat sind gedeckt. Danke!",
+    "donations.buy_coffee": "Spendiere mir einen Kaffee",
+    "about.title": "Über Hattid",
+    "about.intro": "Hattid (früher AlltidLike) sammelt Statistiken über die Teams, Spieler und Spiele der <hattrick>Hattrick</hattrick>-Ligen aller Länder. Alle Daten stammen aus der offiziellen Hattrick-CHPP-API.",
+    "about.history": "Hattid enthält Daten aus mehr als 20 Saisons, und nichts wird gelöscht. Du kannst jede vergangene Saison und Runde öffnen und die Statistiken so sehen, wie sie damals waren.",
+    "about.levels": "Statistiken gibt es auf fünf Ebenen: Welt, Land, Division (I, II, III, …), Liga und Team. Wähle eine Saison und eine Runde, um die Statistiken für diesen Zeitpunkt zu sehen.",
+    "about.features_title": "Was du hier findest:",
+    "about.feature_teams": "Team- und Ligabewertungen, Gehälter und TSI, Alter und Verletzungen, Karten, Punkte und Tore, Fanclubs, Siegesserien und Trophäen.",
+    "about.feature_players": "Spielerstatistiken pro Saison und Runde: Tore und Spiele, Bewertungen, Gehälter und TSI, Karten und Verletzungen sowie das Dream Team jeder Runde.",
+    "about.feature_matches": "Die besten und überraschendsten Spiele, Spiele mit den meisten Zuschauern, Aufstiege und Relegationen.",
+    "about.feature_team_tools": "Für jedes Team: eine Übersicht, seine Spiele, Team-Rankings, der Vergleich mit anderen Teams, gleichzeitig gegründete Teams und der Match Analyzer.",
+    "about.updates": "Die Daten werden einmal pro Woche aktualisiert, einige Stunden nach dem Ligaspieltag im jeweiligen Land.",
+    "about.start": "Beginne mit der <overview>Weltübersicht</overview> und viel Spaß!",
+    "about.contact": "Eine Frage, eine Idee oder einen Fehler gefunden? Schreib mir auf <hattrick>Hattrick</hattrick>, im <telegram>Telegram-Kanal</telegram> oder auf <github>GitHub</github>.",
+    "about.rate": "Du kannst auch helfen, indem du <rate>Hattid auf Hattrick bewertest</rate>."
 }
 

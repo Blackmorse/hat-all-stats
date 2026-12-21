@@ -255,5 +255,25 @@
     "match.consider_tactics_skill": "Consider tactics skill",
     "match.consider_set_pieces": "Consider set pieces levels",
 
-  "selectors.all": "Tüm"
+  "selectors.all": "Tüm",
+  "donations.button": "Hattid'e destek ol",
+  "donations.title": "Hattid'in yaşamasına yardım et",
+  "donations.text": "Hattid ücretsiz ve reklamsızdır. 20'den fazla sezonun Hattrick verilerini saklar ve hiçbir veri silinmez. Sunucu ve tüm bu geçmişin saklanması ayda yaklaşık {{goal}} tutuyor ve bunu kendi cebimden ödüyorum. Hattid işine yarıyorsa bana bir kahve ısmarlamayı düşünebilirsin.",
+  "donations.text_no_goal": "Hattid ücretsiz ve reklamsızdır. 20'den fazla sezonun Hattrick verilerini saklar ve hiçbir veri silinmez. Sunucuyu ve tüm bu geçmişin saklanmasını kendi cebimden ödüyorum. Hattid işine yarıyorsa bana bir kahve ısmarlamayı düşünebilirsin.",
+  "donations.progress": "Bu ay: {{goal}} hedefin {{collected}} kadarı",
+  "donations.covered": "Bu ayın masrafları karşılandı. Teşekkürler!",
+  "donations.buy_coffee": "Bana bir kahve ısmarla",
+  "about.title": "Hattid hakkında",
+  "about.intro": "Hattid (eski adıyla AlltidLike), tüm ülkelerdeki <hattrick>Hattrick</hattrick> liglerinin takımları, oyuncuları ve maçları hakkında istatistik toplar. Tüm veriler resmi Hattrick CHPP API'sinden gelir.",
+  "about.history": "Hattid 20'den fazla sezonun verisini içerir ve hiçbir şey silinmez. Geçmişteki herhangi bir sezonu ve haftayı açıp istatistikleri o zamanki hâliyle görebilirsin.",
+  "about.levels": "İstatistikler beş seviyede sunulur: Dünya, Ülke, Lig seviyesi (I, II, III, …), Lig ve Takım. O anki istatistikleri görmek için bir sezon ve hafta seç.",
+  "about.features_title": "Burada neler bulabilirsin:",
+  "about.feature_teams": "Takım ve lig reytingleri, maaşlar ve TSI, yaş ve sakatlıklar, kartlar, puanlar ve goller, taraftar kulüpleri, galibiyet serileri ve kupalar.",
+  "about.feature_players": "Sezonluk ve haftalık oyuncu istatistikleri: goller ve maçlar, reytingler, maaşlar ve TSI, kartlar ve sakatlıklar ile her haftanın rüya takımı.",
+  "about.feature_matches": "En iyi ve en sürpriz maçlar, en çok seyirci çeken maçlar, terfiler ve eleme maçları.",
+  "about.feature_team_tools": "Her takım için: genel bakış, maçları, takım sıralamaları, diğer takımlarla karşılaştırma, aynı dönemde kurulan takımlar ve Match Analyzer.",
+  "about.updates": "Veriler haftada bir, her ülkedeki lig haftasından birkaç saat sonra güncellenir.",
+  "about.start": "Keşfe <overview>dünya genel bakışından</overview> başla ve iyi eğlenceler!",
+  "about.contact": "Bir sorun, bir fikrin mi var ya da bir hata mı buldun? Bana <hattrick>Hattrick</hattrick> üzerinden, <telegram>Telegram kanalında</telegram> veya <github>GitHub</github> üzerinden yaz.",
+  "about.rate": "<rate>Hattid'i Hattrick'te puanlayarak</rate> da destek olabilirsin."
 }

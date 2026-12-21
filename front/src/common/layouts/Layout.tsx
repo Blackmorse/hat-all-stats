@@ -3,6 +3,7 @@ import { YMInitializer } from 'react-yandex-metrika';
 import {  Col, Container, Row } from 'react-bootstrap'
 import { Link } from 'react-router-dom';
 import CountryImage from '../elements/CountryImage';
+import SupportHattid from '../widgets/SupportHattid';
 import './Layout.css'
 import {useTranslation} from 'react-i18next';
 import { isMobile } from 'react-device-detect'
@@ -84,6 +85,7 @@ const Layout = (props: Props) => {
                             <a href='https://t.me/hattid_ht' target='_tab'>
                                 <img src='/telegram_logo.png' alt='Telegram' style={{height: '25px'}}/>
                             </a>
+                            <SupportHattid />
                         </div>
 
                         <div className='ms-auto me-2'>

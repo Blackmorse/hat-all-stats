@@ -1,5 +1,6 @@
 package com.blackmorse.hattid.web.zios
 
+import com.blackmorse.hattid.web.donations.{BuyMeCoffeeConfig, DonationsService}
 import com.blackmorse.hattid.web.models.web.HattidError
 import com.blackmorse.hattid.web.oauth.{OauthCache, OauthService}
 import com.blackmorse.hattid.web.service.*
@@ -28,6 +29,7 @@ object DatabaseConfig {
 object HattidEnv {
   private val customerConfig = deriveConfig[CustomerConfig].nested("hattrick")
   private val accessConfig = deriveConfig[AccessConfig].nested("hattrick")
+  private val buyMeCoffeeConfig = deriveConfig[BuyMeCoffeeConfig].nested("buymeacoffee").optional
   
   def env(configPath: String): ZIO[Scope, Throwable, ZEnvironment[HattidEnv]] = {
     val chppCustomerConfigLayer = ZLayer {
@@ -86,6 +88,12 @@ object HattidEnv {
     
     val translationLayer = TranslationsService.layer.mapError(he => new Exception(he.toString))
 
+    val donationsServiceLayer = ZLayer.fromZIO(
+      TypesafeConfigProvider
+        .fromHoconFilePath(configPath)
+        .load(buyMeCoffeeConfig)
+    ).flatMap(env => httpClientLayer >>> DonationsService.make(env.get))
+
     val res: ZIO[Scope, Throwable | HattidError, ZEnvironment[HattidEnv]] = for {
       chppClientEnv <- chppClientLayer.build
       chppServiceEnv <- chppServiceLayer.build
@@ -106,6 +114,7 @@ object HattidEnv {
       dreamTeamCache <- (databaseConfigLayer >>> poolLayer >>> DreamTeamCache.make).build
       oauthServiceEnv <- oauthServiceLayer.build
       oauthCacheEnv <- oauthCacheLayer.build
+      donationsEnv  <- donationsServiceLayer.build
     } yield {
       serverEnv ++
         chppClientEnv ++
@@ -123,7 +132,8 @@ object HattidEnv {
         overviewCache ++
         dreamTeamCache ++
         oauthServiceEnv ++
-        oauthCacheEnv
+        oauthCacheEnv ++
+        donationsEnv
     }
 
     res

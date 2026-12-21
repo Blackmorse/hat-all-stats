@@ -1,0 +1,36 @@
+/* Buy Me a Coffee yellow, so the button stands out in the header */
+.support_hattid_button {
+    background-color: #ffdd00;
+    color: #000;
+    border: 1px solid #e6c700;
+    border-radius: 14px;
+    padding: 1px 10px;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.support_hattid_button:hover,
+.support_hattid_button:focus-visible {
+    background-color: #ffe94d;
+}
+
+.support_hattid_popover {
+    max-width: 340px;
+}
+
+.support_hattid_bmc_link {
+    display: block;
+    text-align: center;
+    background-color: #ffdd00;
+    color: #000;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.support_hattid_bmc_link:hover {
+    background-color: #ffe94d;
+    color: #000;
+}
