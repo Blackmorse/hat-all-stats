@@ -14,11 +14,10 @@ import ChartLink from '../../common/charts/ChartLink';
 import ValueRankingsChart from './ValueRankingsChart';
 import PositionRankingChart from './PositionRankingChart';
 import { Card, Col, Row } from 'react-bootstrap';
+import { StatsTypeEnum } from '../../rest/models/StatisticsParameters';
 
 export interface RankingData {
     teamRankings: Array<TeamRanking>,
-    round: number,
-    season: number,
     teamLevelDataProps: TeamLevelDataProps,
     leagueTeamsCount: number,
     divisionLevelTeamsCount: number
@@ -56,6 +55,14 @@ class RankingTable extends React.Component<Props>{
         const formatter = this.props.rankingParameters.formatter
         const valueFunc = this.props.rankingParameters.valueFunc
         const positionFunc = this.props.rankingParameters.positionFunc
+
+        const rankingQueryParams = (ranking: TeamRanking) => ({
+            sortingField: this.props.rankingParameters.sortingField,
+            selectedRow: positionFunc(ranking),
+            statType: StatsTypeEnum.ROUND,
+            round: ranking.round,
+            season: ranking.season
+        })
 
         const divisionLevelRankings = this.props.rankingData.teamRankings.filter(teamRanking => teamRanking.rankType === "division_level")
         const leagueRankings = this.props.rankingData.teamRankings.filter(teamRanking => teamRanking.rankType === "league_id")
@@ -119,12 +126,7 @@ class RankingTable extends React.Component<Props>{
                             tableLink={true}
                             text={(positionFunc(lastLeagueRanking) + 1).toString()} 
                             page={this.props.rankingParameters.page} 
-                            queryParams={{
-                                sortingField: this.props.rankingParameters.sortingField,
-                                selectedRow: positionFunc(lastLeagueRanking),
-                                round: this.props.rankingData.round,
-                                season: this.props.rankingData.season
-                            }}
+                            queryParams={rankingQueryParams(lastLeagueRanking)}
                         />
                         /{this.props.rankingData.leagueTeamsCount}
                     </Col>
@@ -133,12 +135,7 @@ class RankingTable extends React.Component<Props>{
                             tableLink={true}
                             text={leagueDiffPositionContent} 
                             page={this.props.rankingParameters.page}
-                            queryParams={{
-                                sortingField: this.props.rankingParameters.sortingField,
-                                selectedRow: positionFunc(previousLeagueRanking),
-                                round: this.props.rankingData.round - 1,
-                                season: this.props.rankingData.season
-                            }}
+                            queryParams={rankingQueryParams(previousLeagueRanking)}
                         /> : <></>
                         }
                     </Col>
@@ -157,26 +154,16 @@ class RankingTable extends React.Component<Props>{
                             divisionLevel={lastDivisionLevelRanking.divisionLevel}
                             text={(positionFunc(lastDivisionLevelRanking) + 1).toString()}
                             page={this.props.rankingParameters.page}
-                            queryParams={{
-                                sortingField: this.props.rankingParameters.sortingField, 
-                                selectedRow: positionFunc(lastDivisionLevelRanking),
-                                round: this.props.rankingData.round,
-                                season: this.props.rankingData.season
-                            }}
+                            queryParams={rankingQueryParams(lastDivisionLevelRanking)}
                         />/{this.props.rankingData.divisionLevelTeamsCount}
                     </Col>
                     <Col className='very-small-font'>
                     {(previousDivisionLevelRanking) ? <DivisionLevelLink 
                             leagueId={this.props.rankingData.teamLevelDataProps.leagueId()}
-                            divisionLevel={this.props.rankingData.teamLevelDataProps.divisionLevel()}
+                            divisionLevel={previousDivisionLevelRanking.divisionLevel}
                             text={divisionLevelDiffPositionContent}
                             page={this.props.rankingParameters.page}
-                            queryParams={{
-                                sortingField: this.props.rankingParameters.sortingField, 
-                                selectedRow: positionFunc(previousDivisionLevelRanking),
-                                round: this.props.rankingData.round - 1,
-                                season: this.props.rankingData.season
-                            }}
+                            queryParams={rankingQueryParams(previousDivisionLevelRanking)}
                         /> : <></>
                     }
                     </Col>
