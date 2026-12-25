@@ -63,8 +63,6 @@ const TeamRankingsTable = ({ props }: Props) => {
                     const rankingData: RankingData = {
                         teamRankings: teamRankings,
                         teamLevelDataProps: props,
-                        round: round,
-                        season: stateAndRequest.currentRequest,
                         leagueTeamsCount: leagueTeamsCount[1],
                         divisionLevelTeamsCount: divisionLevelTeamsCount[1],
                     }
