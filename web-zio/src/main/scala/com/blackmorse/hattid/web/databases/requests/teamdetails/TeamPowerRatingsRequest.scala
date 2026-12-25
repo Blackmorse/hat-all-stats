@@ -30,7 +30,7 @@ object TeamPowerRatingsRequest extends ClickhouseStatisticsRequest[TeamPowerRati
         .round(parameters.statsType.asInstanceOf[Round].round)
       .orderBy(
         parameters.sortBy.to(parameters.sortingDirection.toSql),
-        "team_id".to(parameters.sortingDirection.toSql))
+        "team_id".asc) // Match the tie-breaker used for stored ranking positions.
       .limit(page = parameters.page, pageSize = parameters.pageSize)
   }
 
