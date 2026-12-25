@@ -28,6 +28,7 @@ object TeamRoutes {
 
   val routes = Seq(
     GetTeam -> teamDataHandler,
+    GetTeam / "overviewHeader" -> overviewHeaderHandler,
     GetTeam / "teamRankings" -> teamRankingsHandler,
     GetTeam / "teamRankingsRange" -> teamRankingsRangeHandler,
     GetTeam / "playerGoalGames" -> playerStatsHandler(PlayerGamesGoalsRequest),
@@ -43,6 +44,11 @@ object TeamRoutes {
     Method.GET / "api" / "team" / "stats" / "teamsFoundedSameDate" -> teamsFoundedSameDateHandler,
     Method.GET / "api" / "team" / "stats" / "compareTeams" -> compareTeamsHandler,
   )
+
+  private def overviewHeaderHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.overviewHeader(teamId))
+      .map(header => Response.json(header.toJson))
+  }
   
   
 

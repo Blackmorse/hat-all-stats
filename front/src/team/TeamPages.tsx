@@ -19,11 +19,15 @@ import TeamSamePeriodTeams from './sameperiod/TeamSamePeriodTeam';
 import '../i18n'
 import TeamsCharts from './TeamCharts';
 import TeamRankingsTable from './TeamRankingsTable';
+import TeamOverviewHeader from './overview/TeamOverviewHeader';
 
 export default function pages(): Map<PagesEnum, (props: TeamLevelDataProps) => JSX.Element> {
     const pagesMap = new Map<PagesEnum, (props: TeamLevelDataProps) => JSX.Element>()
 
-    pagesMap.set(PagesEnum.TEAM_OVERVIEW, props => <TeamsCharts props={props} />)
+    pagesMap.set(PagesEnum.TEAM_OVERVIEW, props => <>
+        <TeamOverviewHeader team={props} />
+        <TeamsCharts props={props} />
+    </>)
     pagesMap.set(PagesEnum.TEAM_RANKINGS, props => <TeamRankingsTable props={props} />)
     pagesMap.set(PagesEnum.MATCH_ANALYZER, props => <OpponentAnalyzerSection props={props} />)
     pagesMap.set(PagesEnum.PLAYER_GOAL_GAMES, props => <PlayerGoalsGamesTable<TeamLevelDataProps> levelDataProps={props} />)
