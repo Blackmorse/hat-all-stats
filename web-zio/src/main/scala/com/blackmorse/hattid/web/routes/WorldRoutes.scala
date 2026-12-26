@@ -1,5 +1,7 @@
 package com.blackmorse.hattid.web.routes
 
+import com.blackmorse.hattid.web.service.ChppService
+
 import com.blackmorse.hattid.web.zios.{HattidEnv, restTableData}
 import com.blackmorse.hattid.web.databases.requests.matchdetails.*
 import com.blackmorse.hattid.web.databases.requests.model.player.{PlayerCards, PlayerGamesGoals, PlayerRating, PlayerSalaryTSI}
@@ -49,7 +51,8 @@ object WorldRoutes {
       statsType <- req.statsType()
       sortBy    <- req.stringParam("sortBy")
       entities  <- cache.cache.get((OrderingKeyPath(season = Some(season)), statsType, sortBy))
-    } yield Response.json(entities.toJson)
+      players   <- ZIO.serviceWithZIO[ChppService](_.withDreamTeamAvatars(entities))
+    } yield Response.json(players.toJson)
   }
 
   private def teamSalaryTSIHandler: Handler[ClickhousePool, HattidError, Request, Response] = handler { (req: Request) =>

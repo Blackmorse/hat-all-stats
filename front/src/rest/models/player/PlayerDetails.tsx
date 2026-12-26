@@ -10,7 +10,7 @@ interface PlayerDetails {
   playerCharts: Array<PlayerChartEntry>
 }
 
-interface AvatarPart {
+export interface AvatarPart {
     url: string
     x: number
     y: number

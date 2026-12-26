@@ -80,7 +80,8 @@ object LeagueUnitRoutes {
         statsType = statsType,
         sortBy = sortBy
       )
-    } yield Response.json(players.toJson)
+      withAvatars <- chppService.withDreamTeamAvatars(players)
+    } yield Response.json(withAvatars.toJson)
   }
 
   private def promotionsHandler = handler { (leagueUnitId: Int, req: Request) =>

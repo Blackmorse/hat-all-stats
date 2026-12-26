@@ -3,13 +3,15 @@ package com.blackmorse.hattid.web.databases.requests.model.player
 import anorm.SqlParser.get
 import anorm.{RowParser, ~}
 import com.blackmorse.hattid.web.databases.requests.model.Roles
+import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import zio.json.{DeriveJsonEncoder, JsonEncoder}
 
 case class DreamTeamPlayer(playerSortingKey: PlayerSortingKey,
                            round: Int,
                            role: String,
                            rating: Int,
-                           ratingEndOfMatch: Int)
+                           ratingEndOfMatch: Int,
+                           avatar: Seq[AvatarPart] = Seq.empty)
 
 object DreamTeamPlayer {
   implicit val jsonEncoder: JsonEncoder[DreamTeamPlayer] = DeriveJsonEncoder.gen[DreamTeamPlayer]

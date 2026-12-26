@@ -1,7 +1,8 @@
 package com.blackmorse.hattid.web.webclients
 
 import chpp.chpperror.ChppError
-import com.blackmorse.hattid.web.models.web.{BadGatewayError, BadRequestError, HattidError, HattidInternalError}
+import chpp.playerdetails.PlayerDetailsRequest
+import com.blackmorse.hattid.web.models.web.{BadGatewayError, BadRequestError, HattidError, HattidInternalError, NotFoundError}
 import com.blackmorse.hattid.web.webclients.ChppClient.*
 import com.lucidchart.open.xtract.{ParseError, XmlReader}
 import zio.http.codec.TextBinaryCodec.fromSchema
@@ -37,7 +38,13 @@ object ChppClient {
 class ChppClient(client: Client, customerConfig: CustomerConfig, accessConfig: AccessConfig) {
   def executeZio[Model, Request <: AbstractRequest[Model]](request: Request, userAccessConfig: Option[AccessConfig] = None)(implicit reader: XmlReader[Model]): IO[HattidError, Model] = {
     ZIO.attemptBlocking {
-      executeZioInner(request, userAccessConfig).retry(Schedule.exponential(zio.Duration.fromMillis(800L)) && Schedule.recurs(4))
+      executeZioInner(request, userAccessConfig).retry(
+        (Schedule.exponential(zio.Duration.fromMillis(800L)) && Schedule.recurs(4))
+          .whileInput[HattidError] {
+            case _: NotFoundError => false
+            case _ => true
+          }
+      )
     }.flatten
       .mapError {
         case e: HattidError => e
@@ -69,7 +76,13 @@ class ChppClient(client: Client, customerConfig: CustomerConfig, accessConfig: A
             val errorsString = errors.map(_.toString).mkString(", ")
             BadGatewayError("Bad response from CHPP, errors: " + errorsString.substring(0, Math.min(300, errorsString.length)))
           case UnparsableChppError(errors, rawResponse) => BadGatewayError("Unclear error from CHPP, errors: " + rawResponse.substring(0, Math.min(300, rawResponse.length)))
-          case ChppErrorResponseZ(chppError) => BadRequestError(chppError.error)
+          case ChppErrorResponseZ(chppError) =>
+            request match {
+              // CHPP error codes: UnknownPlayerID (56) and PlayerHasBecomeACoach (64).
+              case player: PlayerDetailsRequest if Set(56, 64).contains(chppError.errorCode) =>
+                NotFoundError("PLAYER", player.playerId.toString, chppError.error)
+              case _ => BadRequestError(chppError.error)
+            }
         }
     }
   }

@@ -4,10 +4,15 @@ import chpp.commonmodels.MatchType
 import chpp.teamdetails.models.{Team, TeamDetails}
 import com.blackmorse.hattid.web.databases.requests.matchdetails.{SeriesTeamRatingsRequest, StrengthRatingsRequest}
 import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
+import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPlayerSnapshotsRequest
+import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
+import com.blackmorse.hattid.web.models.web.teams.ClubDreamTeamCandidate
 import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
-import com.blackmorse.hattid.web.models.web.{HattidError, TeamComparison}
+import com.blackmorse.hattid.web.models.web.{HattidError, NotFoundError, TeamComparison}
+import com.blackmorse.hattid.web.models.web.player.AvatarPart
+import com.blackmorse.hattid.web.models.web.teams.{HallOfFameEntry, HallOfFamePlayer, HallOfFamePlayerStatus}
 import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar}
 import com.blackmorse.hattid.web.service.cache.DivisionStrengthCache
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
@@ -43,6 +48,61 @@ class TeamsService{
   private val seasonMs = weekMs * 16
 
   def foundedSeason(team: Team): Int = getSeasonAndRoundFromDate(team.foundedDate)._1
+
+  def clubDreamTeam(teamId: Long): ZIO[ChppService & ClickhousePool, HattidError, List[ClubDreamTeamCandidate]] =
+    for {
+      candidates <- ClubDreamTeamRequest.execute(teamId)
+      chppService <- ZIO.service[ChppService]
+      avatars <- if candidates.isEmpty || !teamId.isValidInt then ZIO.succeed(Map.empty[Long, Seq[AvatarPart]])
+                 else chppService.getTeamAvatars(teamId.toInt).orElseSucceed(Map.empty)
+    } yield candidates.map(candidate =>
+      candidate.copy(avatar = avatars.getOrElse(candidate.player.playerSortingKey.playerId, Seq.empty))
+    )
+
+  def hallOfFame(teamId: Long): ZIO[ChppService & ClickhousePool, HattidError, List[HallOfFameEntry]] =
+    for {
+      chppService <- ZIO.service[ChppService]
+      records <- HallOfFameRecordsRequest.execute(teamId)
+      players <- ZIO.foreachPar(records.map(_.playerId).distinct) { playerId =>
+        hallOfFamePlayer(chppService, playerId).map(playerId -> _)
+      }
+      archivedIds = players.collect { case (playerId, Left(_)) => playerId }
+      snapshots <- LatestPlayerSnapshotsRequest.execute(archivedIds)
+      livePlayers = players.collect { case (playerId, Right(player)) => playerId -> player }
+      statuses = players.collect { case (playerId, Left(status)) => playerId -> status }.toMap
+      archivedPlayers = snapshots.map { snapshot =>
+        snapshot.playerId -> HallOfFamePlayer(
+          snapshot.playerId, snapshot.firstName, snapshot.lastName, snapshot.age,
+          snapshot.teamId, snapshot.teamName, snapshot.nationality, Seq.empty,
+          statuses(snapshot.playerId), Some(snapshot.observedOn)
+        )
+      }
+      byId = (livePlayers ++ archivedPlayers).toMap
+    } yield records.flatMap(record => byId.get(record.playerId).map { player =>
+      HallOfFameEntry(record.category, record.value, record.matchId, record.matchDate, record.position, player)
+    })
+
+  private def hallOfFamePlayer(chppService: ChppService, playerId: Long)
+      : ZIO[Any, Nothing, Either[HallOfFamePlayerStatus, HallOfFamePlayer]] =
+    import HallOfFamePlayerStatus.*
+
+    chppService.fetchPlayerDetails(playerId).foldZIO(
+      {
+        case _: NotFoundError => ZIO.succeed(Left(Inactive))
+        case _ => ZIO.succeed(Left(Unavailable))
+      },
+      details => {
+        val player = details.player
+        val club = player.owningTeam
+        if (club.teamId <= 0) ZIO.succeed(Left(Inactive))
+        else chppService.getPlayerAvatar(club.teamId.toInt, playerId).orElseSucceed(Seq.empty).map { avatar =>
+          Right(HallOfFamePlayer(
+            playerId, player.firstName, player.lastName, player.age * 112 + player.ageDays,
+            club.teamId, club.teamName, player.nativeLeagueId, avatar, Active, None
+          ))
+        }
+      }
+    )
 
   def strengthRadar(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool & DivisionStrengthCache, HattidError, TeamStrengthRadar] =
     for {
