@@ -16,7 +16,9 @@ interface TeamHeaderRankings {
     season: number;
     round: number;
     countryHatstatsPosition: number;
+    countryHatstatsPercent?: number;
     previousCountryHatstats?: RoundPosition;
+    divisionHatstatsPosition?: number;
     divisionHatstatsPercent?: number;
     seriesHighlight?: {
         position: number;

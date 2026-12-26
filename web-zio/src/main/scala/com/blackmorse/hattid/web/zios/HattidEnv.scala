@@ -3,7 +3,7 @@ package com.blackmorse.hattid.web.zios
 import com.blackmorse.hattid.web.models.web.HattidError
 import com.blackmorse.hattid.web.oauth.{OauthCache, OauthService}
 import com.blackmorse.hattid.web.service.*
-import com.blackmorse.hattid.web.service.cache.{DreamTeamCache, OverviewCache}
+import com.blackmorse.hattid.web.service.cache.{DivisionStrengthCache, DreamTeamCache, OverviewCache}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.service.leagueunit.LeagueUnitCalculatorService
 import com.blackmorse.hattid.web.webclients.{AccessConfig, ChppClient, CustomerConfig}
@@ -103,6 +103,7 @@ object HattidEnv {
       translationEnv <- ((chppCustomerConfigLayer ++ chppAccessConfigLayer ++ chppServiceLayer ++ httpClientLayer ++ chppClientLayer) >>> translationLayer).build
       similarMatchesServiceEnv <- ZLayer.succeed(new SimilarMatchesService()).build
       overviewCache <- (databaseConfigLayer >>> poolLayer >>> OverviewCache.layer).build
+      divisionStrengthCache <- DivisionStrengthCache.layer.build.provideSomeEnvironment[Scope](_.union(zPoolEnv))
       dreamTeamCache <- (databaseConfigLayer >>> poolLayer >>> DreamTeamCache.make).build
       oauthServiceEnv <- oauthServiceLayer.build
       oauthCacheEnv <- oauthCacheLayer.build
@@ -121,6 +122,7 @@ object HattidEnv {
         translationEnv ++
         similarMatchesServiceEnv ++
         overviewCache ++
+        divisionStrengthCache ++
         dreamTeamCache ++
         oauthServiceEnv ++
         oauthCacheEnv

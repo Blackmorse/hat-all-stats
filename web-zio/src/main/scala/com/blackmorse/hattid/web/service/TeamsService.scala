@@ -2,13 +2,14 @@ package com.blackmorse.hattid.web.service
 
 import chpp.commonmodels.MatchType
 import chpp.teamdetails.models.{Team, TeamDetails}
-import com.blackmorse.hattid.web.databases.requests.matchdetails.SeriesTeamRatingsRequest
-import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, SeriesTeamRatings}
+import com.blackmorse.hattid.web.databases.requests.matchdetails.{SeriesTeamRatingsRequest, StrengthRatingsRequest}
+import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
 import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
 import com.blackmorse.hattid.web.models.web.{HattidError, TeamComparison}
-import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader}
+import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar}
+import com.blackmorse.hattid.web.service.cache.DivisionStrengthCache
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.zios.CHPPServices
 import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
@@ -40,6 +41,48 @@ class TeamsService{
 
   private val weekMs: Long = 1000L * 3600 * 24 * 7
   private val seasonMs = weekMs * 16
+
+  def foundedSeason(team: Team): Int = getSeasonAndRoundFromDate(team.foundedDate)._1
+
+  def strengthRadar(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool & DivisionStrengthCache, HattidError, TeamStrengthRadar] =
+    for {
+      chppService <- ZIO.service[ChppService]
+      (team, _) <- chppService.getTeamById(teamId)
+      leagueId = team.league.leagueId
+      series = team.leagueLevelUnit
+      leagueInfo <- ZIO.service[LeagueInfoServiceZIO]
+      (season, standings) <- leagueInfo.currentSeason(leagueId).zipPar(chppService.leagueDetails(series.leagueLevelUnitId))
+      divisionCache <- ZIO.service[DivisionStrengthCache]
+      (divisionRatings, seriesRatings) <- divisionCache.get(season, leagueId, series.leagueLevel)
+        .zipPar(StrengthRatingsRequest.execute(season, leagueId, series.leagueLevel, Some(series.leagueLevelUnitId)))
+      round = seriesRatings.map(_.round).maxOption
+      leader = standings.teams.find(_.position == 1)
+      clubRatings = seriesRatings.filter(_.teamId == teamId)
+      leaderRatings = seriesRatings.filter(row => leader.exists(_.teamId == row.teamId))
+    } yield {
+      def compare(inWindow: RoundStrengthRatings => Boolean): StrengthComparison =
+        StrengthComparison(
+          averageStrength(clubRatings.filter(inWindow)),
+          averageStrength(divisionRatings.filter(inWindow)),
+          averageStrength(seriesRatings.filter(inWindow)),
+          averageStrength(leaderRatings.filter(inWindow))
+        )
+
+      TeamStrengthRadar(season, round, leader.map(_.teamName),
+        seasonAverage = compare(row => round.exists(row.round <= _)),
+        latestRound = compare(row => round.contains(row.round)))
+    }
+
+  private def averageStrength(rows: List[RoundStrengthRatings]): Option[StrengthProfile] = {
+    val count = rows.map(_.matchCount).sum
+    Option.when(count > 0) {
+      StrengthProfile(
+        rows.map(_.attackTotal).sum / count,
+        rows.map(_.defenseTotal).sum / count,
+        rows.map(_.midfieldTotal).sum / count
+      )
+    }
+  }
 
   def overviewHeader(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool, HattidError, TeamOverviewHeader] =
     for {
@@ -105,16 +148,19 @@ class TeamsService{
         val previous = countryRankings.find(r => r.season != current.season || r.round != current.round)
         val divisionRanking = snapshots.find(r =>
           r.rankType == "division_level" && r.season == current.season && r.round == current.round && r.divisionLevel == division)
+        val countryPosition = current.hatstatsPosition + 1
+        val divisionPosition = divisionRanking.map(_.hatstatsPosition + 1)
 
         for {
           leagueInfo <- ZIO.service[LeagueInfoServiceZIO]
-          divisionPercent <- ZIO.foreach(divisionRanking) { ranking =>
-            leagueInfo.numberOfTeamsForLeaguePerRound(leagueId, Some(division), current.season).option.map { counts =>
-              val position = ranking.hatstatsPosition + 1
+          percentFor = (position: Int, divisionLevel: Option[Int]) =>
+            leagueInfo.numberOfTeamsForLeaguePerRound(leagueId, divisionLevel, current.season).option.map { counts =>
               counts.flatMap(_.find(_._1 == current.round)).map(_._2)
                 .filter(_ >= position).map(total => math.ceil(100.0 * position / total).toInt)
             }
-          }.map(_.flatten)
+          (countryPercent, divisionPercent) <- percentFor(countryPosition, None).zipPar(
+            ZIO.foreach(divisionPosition)(position => percentFor(position, Some(division))).map(_.flatten)
+          )
           seriesHighlight <- SeriesTeamRatingsRequest
             .execute(current.season, leagueId, division, team.leagueLevelUnit.leagueLevelUnitId, current.round)
             .map(ratings => bestSeriesRanking(team.teamId, ratings))
@@ -122,8 +168,10 @@ class TeamsService{
         } yield TeamHeaderRankings(
           season = current.season,
           round = current.round,
-          countryHatstatsPosition = current.hatstatsPosition + 1,
+          countryHatstatsPosition = countryPosition,
+          countryHatstatsPercent = countryPercent,
           previousCountryHatstats = previous.map(r => RoundPosition(r.season, r.round, r.hatstatsPosition + 1)),
+          divisionHatstatsPosition = divisionPosition,
           divisionHatstatsPercent = divisionPercent,
           seriesHighlight = seriesHighlight,
           founding = founding

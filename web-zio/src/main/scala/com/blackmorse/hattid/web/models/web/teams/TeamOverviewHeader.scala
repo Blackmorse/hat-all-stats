@@ -17,7 +17,9 @@ case class TeamHeaderRankings(
   season: Int,
   round: Int,
   countryHatstatsPosition: Int,
+  countryHatstatsPercent: Option[Int],
   previousCountryHatstats: Option[RoundPosition],
+  divisionHatstatsPosition: Option[Int],
   divisionHatstatsPercent: Option[Int],
   seriesHighlight: Option[SeriesRankingHighlight],
   founding: Option[FoundingHighlight]

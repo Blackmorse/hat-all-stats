@@ -10,6 +10,7 @@ import TeamFanclubFlags from '../models/team/TeamFanclubFlags';
 import TeamStreakTrophies from '../models/team/TeamStreakTrophies';
 import TeamRankingsStats from '../models/team/TeamRankingsStats';
 import type TeamOverviewHeader from '../models/team/TeamOverviewHeader';
+import type TeamStrengthRadar from '../models/team/TeamStrengthRadar';
 
 
 const axios = ax.create({ baseURL: import.meta.env.VITE_HATTID_SERVER_URL })
@@ -36,6 +37,13 @@ export const getTeamStreakTrophies = statisticsRequest<TeamStreakTrophies>('team
 export function getTeamOverviewHeader(teamId: number,
         callback: (loading: LoadingEnum, header?: TeamOverviewHeader) => void) {
     axios.get<TeamOverviewHeader>(`/api/team/${teamId}/overviewHeader`)
+        .then(response => parseAxiosResponse(response, callback))
+        .catch(() => callback(LoadingEnum.ERROR))
+}
+
+export function getTeamStrengthRadar(teamId: number,
+        callback: (loading: LoadingEnum, radar?: TeamStrengthRadar) => void) {
+    axios.get<TeamStrengthRadar>(`/api/team/${teamId}/strengthRadar`)
         .then(response => parseAxiosResponse(response, callback))
         .catch(() => callback(LoadingEnum.ERROR))
 }

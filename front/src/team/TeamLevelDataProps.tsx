@@ -28,6 +28,8 @@ class TeamLevelDataProps extends CountryLevelDataProps {
 
     foundedDate(): number { return this.teamData.foundedDate }
 
+    foundedSeason(): number { return this.teamData.foundedSeason }
+
     createLevelRequest(): LevelRequest {
         const teamRequest: TeamRequest = {
             type: 'TeamRequest',

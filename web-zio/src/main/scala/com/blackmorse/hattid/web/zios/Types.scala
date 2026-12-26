@@ -6,7 +6,7 @@ import com.blackmorse.hattid.web.oauth.{OauthCache, OauthService}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.service.leagueunit.LeagueUnitCalculatorService
 import com.blackmorse.hattid.web.service.*
-import com.blackmorse.hattid.web.service.cache.{DreamTeamCache, OverviewCache}
+import com.blackmorse.hattid.web.service.cache.{DivisionStrengthCache, DreamTeamCache, OverviewCache}
 import com.blackmorse.hattid.web.webclients.{AuthConfig, ChppClient}
 import zio.ZPool
 import zio.http.{Client, Server}
@@ -25,6 +25,7 @@ type HattidEnv = ChppClient &
   TranslationsService &
   SimilarMatchesService &
   OverviewCache.CacheType &
+  DivisionStrengthCache &
   DreamTeamCache &
   OauthService &
   OauthCache.CacheType
