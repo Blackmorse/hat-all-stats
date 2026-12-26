@@ -255,5 +255,25 @@
     "match.consider_tactics_skill": "Razmotrite taktičku vještinu",
     "match.consider_set_pieces": "Razmotrite razinu seta",
 
-    "selectors.all": "Sve"
+    "selectors.all": "Sve",
+    "donations.button": "Podrži Hattid",
+    "donations.title": "Pomozi da Hattid nastavi raditi",
+    "donations.text": "Hattid je besplatan i bez reklama. Čuva Hattrick podatke za više od 20 sezona i ništa se nikad ne briše. Poslužitelj i pohrana cijele te povijesti koštaju oko {{goal}} mjesečno, a plaćam ih sam. Ako ti je Hattid koristan, počasti me kavom.",
+    "donations.text_no_goal": "Hattid je besplatan i bez reklama. Čuva Hattrick podatke za više od 20 sezona i ništa se nikad ne briše. Poslužitelj i pohranu cijele te povijesti plaćam sam. Ako ti je Hattid koristan, počasti me kavom.",
+    "donations.progress": "Ovaj mjesec: {{collected}} od {{goal}}",
+    "donations.covered": "Troškovi za ovaj mjesec su pokriveni. Hvala!",
+    "donations.buy_coffee": "Počasti me kavom",
+    "about.title": "O Hattidu",
+    "about.intro": "Hattid (prije AlltidLike) prikuplja statistike o momčadima, igračima i utakmicama <hattrick>Hattrick</hattrick> liga svih zemalja. Svi podaci dolaze iz službenog Hattrick CHPP API-ja.",
+    "about.history": "Hattid sadrži podatke za više od 20 sezona i ništa se ne briše. Možeš otvoriti bilo koju prošlu sezonu i kolo i vidjeti statistike kakve su bile u tom trenutku.",
+    "about.levels": "Statistike su dostupne na pet razina: Svijet, Država, Divizija (I, II, III, …), Liga i Momčad. Odaberi sezonu i kolo da vidiš statistike za taj trenutak.",
+    "about.features_title": "Što ovdje možeš pronaći:",
+    "about.feature_teams": "Ocjene momčadi i liga, plaće i TSI, dob i ozljede, kartoni, bodovi i golovi, navijački klubovi, nizovi pobjeda i trofeji.",
+    "about.feature_players": "Statistike igrača po sezoni i kolu: golovi i utakmice, ocjene, plaće i TSI, kartoni i ozljede te idealna momčad svakog kola.",
+    "about.feature_matches": "Najbolje i najiznenađujuće utakmice, utakmice s najviše gledatelja, promocije i kvalifikacije.",
+    "about.feature_team_tools": "Za svaku momčad: pregled, njezine utakmice, rang liste momčadi, usporedba s drugim momčadima, momčadi osnovane u isto vrijeme i Match Analyzer.",
+    "about.updates": "Podaci se ažuriraju jednom tjedno, nekoliko sati nakon ligaškog kola u svakoj zemlji.",
+    "about.start": "Počni istraživati od <overview>pregleda svijeta</overview> i zabavi se!",
+    "about.contact": "Imaš pitanje ili ideju, ili si pronašao grešku? Piši mi na <hattrick>Hattricku</hattrick>, na <telegram>Telegram kanalu</telegram> ili na <github>GitHubu</github>.",
+    "about.rate": "Možeš pomoći i tako da <rate>ocijeniš Hattid na Hattricku</rate>."
 }

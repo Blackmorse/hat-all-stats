@@ -20,7 +20,8 @@ object ZIOWebServer extends ZIOAppDefault {
       OverviewRoutes.routes ++
       PlayerRoutes.routes ++
       TeamRoutes.routes ++ 
-      OauthRoutes.routes
+      OauthRoutes.routes ++
+      DonationsRoutes.routes
 
   val routes: Routes[HattidEnv, Nothing] = Routes(routesSeq.head, routesSeq.tail *)
     .tapErrorZIO(e => ZIO.logError(e.toString))

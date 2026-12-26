@@ -2,6 +2,7 @@ package com.blackmorse.hattid.web.zios
 
 import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
 import com.blackmorse.hattid.web.databases.dao.RestClickhouseDAO
+import com.blackmorse.hattid.web.donations.DonationsService
 import com.blackmorse.hattid.web.oauth.{OauthCache, OauthService}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.service.leagueunit.LeagueUnitCalculatorService
@@ -27,6 +28,7 @@ type HattidEnv = ChppClient &
   OverviewCache.CacheType &
   DreamTeamCache &
   OauthService &
-  OauthCache.CacheType
+  OauthCache.CacheType &
+  DonationsService
 
 type CHPPServices = ChppClient & Client & AuthConfig & ChppService

@@ -1,61 +1,61 @@
-import React, { type JSX } from 'react';
 import './About.css'
-import i18n from '../i18n'
 import { Link } from 'react-router-dom';
-import { SectionState } from '../common/sections/Section';
 import { Card } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
+import SupportHattidContent from '../common/widgets/SupportHattidContent';
 
-class AboutSection extends React.Component<{}, SectionState> {
+const HATTRICK_MAIL_URL = 'https://www.hattrick.org/goto.ashx?path=/MyHattrick/Inbox/?actionType=newMail%26userId=4040806'
+const CHPP_RATING_URL = 'https://www.hattrick.org/goto.ashx?path=/Community/CHPP/ChppProgramDetails.aspx?ApplicationId=5044'
 
-    constructor(props: {}) {
-        super(props)
-        this.state={collapsed: false}
-    }
+const featureKeys = [
+    'about.feature_teams',
+    'about.feature_players',
+    'about.feature_matches',
+    'about.feature_team_tools'
+]
 
-    render(): JSX.Element {
-        return  <Card className="mt-3 shadow">
-            <Card.Header className="lead">About Hattid</Card.Header>
-            <Card.Body>
-        <article className="about_section">
-        <p>Hattid (AlltidLike) is a tool for providing useful statistics for a <a href="https://hattrick.org" target="_tab">Hattrick</a> site. It consists of various types datasets about players, matches, teams, salaries etc.</p>
-        <p>
-            This site is divided into 5 levels, so you separately have an access for World, Country, Division (I, II, III ...), League and Team statistics. Currently information is available only for league matches and updates once a week via Hattrick CHPP.
-        </p>
-        <p>
-            If you want to help this project you can <a href="http://www.hattrick.org/goto.ashx?path=/Community/CHPP/ChppProgramDetails.aspx?ApplicationId=5044" target="_tab">rate application at Hattrick</a> and to donate.
-        </p>
-        <p>
-            Start exploring the world of Hattrick statistics from the <Link to="/worldOverview">{i18n.t('overview.world_overview')}</Link> and have fun!
-        </p>
-        <p>
-            This is non-commercial project with no advertisments and It&apos;s maintained by my own money. I will appreciate any donations. Thanks!
-        </p>
-    
-    <span>
-        <a 
-            href="https://www.buymeacoffee.com/hattid" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            style={{
-                display: 'inline-block',
-                textDecoration: 'none'
-            }}
-        >
-            <img 
-                src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" 
-                alt="Buy Me A Coffee" 
-                height="50"
-                style={{
-                    height: '50px',
-                    width: '217px'
-                }}
-            />
-        </a>
-    </span>
-</article>
-</Card.Body>
-</Card>
-    } 
+const AboutSection = () => {
+    const { t } = useTranslation()
+
+    return <Card className="mt-3 shadow">
+        <Card.Header className="lead">{t('about.title')}</Card.Header>
+        <Card.Body>
+            <article className="about_section">
+                <p>
+                    <Trans i18nKey='about.intro'
+                        components={{ hattrick: <a href="https://hattrick.org" target="_tab" /> }} />
+                </p>
+                <p>{t('about.history')}</p>
+                <p>{t('about.levels')}</p>
+                <p className='mb-1'>{t('about.features_title')}</p>
+                <ul>
+                    {featureKeys.map(key => <li key={key}>{t(key)}</li>)}
+                </ul>
+                <p>{t('about.updates')}</p>
+                <p>
+                    <Trans i18nKey='about.start'
+                        components={{ overview: <Link to="/worldOverview" /> }} />
+                </p>
+                <p>
+                    <Trans i18nKey='about.contact'
+                        components={{
+                            hattrick: <a href={HATTRICK_MAIL_URL} target="_tab" />,
+                            telegram: <a href="https://t.me/hattid_ht" target="_tab" />,
+                            github: <a href="https://github.com/Blackmorse/hat-all-stats" target="_tab" />
+                        }} />
+                </p>
+
+                <h5 className='mt-4'>{t('donations.title')}</h5>
+                <div className='about_support'>
+                    <SupportHattidContent />
+                </div>
+                <p className='mt-3'>
+                    <Trans i18nKey='about.rate'
+                        components={{ rate: <a href={CHPP_RATING_URL} target="_tab" /> }} />
+                </p>
+            </article>
+        </Card.Body>
+    </Card>
 }
 
 export default AboutSection
