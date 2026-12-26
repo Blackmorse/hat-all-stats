@@ -26,13 +26,15 @@ import chpp.translations.models.Translations
 import chpp.worlddetails.WorldDetailsRequest
 import chpp.worlddetails.models.{League, WorldDetails}
 import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
+import com.blackmorse.hattid.web.databases.requests.model.player.DreamTeamPlayer
 import com.blackmorse.hattid.web.databases.requests.teamrankings.HistoryTeamLeagueUnitInfoRequest
 import com.blackmorse.hattid.web.models.clickhouse.NearestMatch
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
-import com.blackmorse.hattid.web.models.web.{BadRequestError, HattidError, NotFoundError, TeamNotFoundError}
+import com.blackmorse.hattid.web.models.web.{BadGatewayError, BadRequestError, HattidError, NotFoundError, TeamNotFoundError}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.webclients.{AccessConfig, AuthConfig, ChppClient}
-import zio.{IO, ZIO, ZLayer}
+import zio.{Duration, IO, Semaphore, ZIO, ZLayer}
+import zio.cache.{Cache, Lookup}
 import zio.http.Client
 import zio.json.{DeriveJsonEncoder, JsonEncoder}
 
@@ -43,14 +45,30 @@ object NearestMatches {
 }
 
 object ChppService {
+  private type RosterAvatars = Map[Long, Seq[AvatarPart]]
+
   def make: ZLayer[ChppClient, Nothing, ChppService] = ZLayer {
     for {
       chppClient <- ZIO.service[ChppClient]
-    } yield new ChppService(chppClient)
+      avatarRequests <- Semaphore.make(6)
+      avatars <- Cache.makeWith(
+        capacity = 2048,
+        lookup = Lookup((teamId: Int) => avatarRequests.withPermit(fetchTeamAvatars(chppClient, teamId))
+          .timeoutFail(BadGatewayError(s"Avatar lookup for team $teamId timed out"))(Duration.fromSeconds(5)))
+      )(exit => if (exit.isSuccess) Duration.fromSeconds(900) else Duration.fromSeconds(30))
+    } yield new ChppService(chppClient, avatars)
   }
+
+  private def fetchTeamAvatars(chppClient: ChppClient, teamId: Int): IO[HattidError, RosterAvatars] =
+    chppClient.executeZio[AvatarContainer, AvatarRequest](AvatarRequest(teamId = Some(teamId)))
+      .map(_.team.players.iterator.map { player =>
+        val parts = Seq(AvatarPart(player.backgroundUrl, 0, 0)) ++
+          player.layers.map(layer => AvatarPart(layer.image, layer.x, layer.y))
+        player.playerId -> parts
+      }.toMap)
 }
 
-class ChppService(chppClient: ChppClient) {
+class ChppService private (chppClient: ChppClient, avatars: Cache[Int, HattidError, ChppService.RosterAvatars]) {
 
   private def withClient[R, E, A](f: (chppClient: ChppClient) => ZIO[R, E, A]): ZIO[R & ChppClient, E, A] =
     ZIO.serviceWithZIO[ChppClient](f)
@@ -69,7 +87,7 @@ class ChppService(chppClient: ChppClient) {
 
 
   def playerDetails(playerId: Long): ZIO[Any, HattidError, PlayerDetails] =
-    chppClient.executeZio[PlayerDetails, PlayerDetailsRequest](PlayerDetailsRequest(playerId = playerId))
+    fetchPlayerDetails(playerId)
       .mapError {
         case BadRequestError(_) => NotFoundError(
           entityType = "PLAYER",
@@ -78,6 +96,9 @@ class ChppService(chppClient: ChppClient) {
         case e => e
 
   }
+
+  def fetchPlayerDetails(playerId: Long): ZIO[Any, HattidError, PlayerDetails] =
+    chppClient.executeZio[PlayerDetails, PlayerDetailsRequest](PlayerDetailsRequest(playerId = playerId))
 
   private def findTeamId(teamDetails: TeamDetails, teamId: Long): Either[TeamNotFoundError, Team] = {
     val teamOpt = teamDetails.teams
@@ -201,14 +222,23 @@ class ChppService(chppClient: ChppClient) {
 
 
   def getPlayerAvatar(teamId: Int, playerId: Long): ZIO[Any, HattidError, Seq[AvatarPart]] =
-    chppClient.executeZio[AvatarContainer, AvatarRequest](AvatarRequest(teamId = Some(teamId)))
-      .map(avatar => {
-        val player = avatar.team.players.filter(_.playerId == playerId)
-          .head
+    getTeamAvatars(teamId).map(_.getOrElse(playerId, Seq.empty))
 
-        Seq(AvatarPart(player.backgroundUrl, 0, 0)) ++
-          player.layers.map(layer => AvatarPart(layer.image, layer.x, layer.y))
-      })
+  def getTeamAvatars(teamId: Int): ZIO[Any, HattidError, Map[Long, Seq[AvatarPart]]] =
+    avatars.get(teamId)
+
+  def withDreamTeamAvatars(players: List[DreamTeamPlayer]): IO[Nothing, List[DreamTeamPlayer]] = {
+    val teams = players.map(_.playerSortingKey.teamId).distinct.filter(id => id > 0 && id.isValidInt)
+    ZIO.foreachPar(teams) { teamId =>
+      getTeamAvatars(teamId.toInt).orElseSucceed(Map.empty[Long, Seq[AvatarPart]]).map(teamId -> _)
+    }.map { rosters =>
+      val byTeam = rosters.toMap
+      players.map { player =>
+        val key = player.playerSortingKey
+        player.copy(avatar = byTeam.get(key.teamId).flatMap(_.get(key.playerId)).getOrElse(Seq.empty))
+      }
+    }
+  }
 
   
   def search(searchRequest: SearchRequest): ZIO[Any, HattidError, Search] =

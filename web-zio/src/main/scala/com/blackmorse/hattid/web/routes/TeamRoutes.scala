@@ -29,6 +29,8 @@ object TeamRoutes {
   val routes = Seq(
     GetTeam -> teamDataHandler,
     GetTeam / "overviewHeader" -> overviewHeaderHandler,
+    GetTeam / "hallOfFame" -> hallOfFameHandler,
+    GetTeam / "dreamTeam" -> clubDreamTeamHandler,
     GetTeam / "strengthRadar" -> strengthRadarHandler,
     GetTeam / "teamRankings" -> teamRankingsHandler,
     GetTeam / "teamRankingsRange" -> teamRankingsRangeHandler,
@@ -49,6 +51,16 @@ object TeamRoutes {
   private def overviewHeaderHandler = handler { (teamId: Long, _: Request) =>
     ZIO.serviceWithZIO[TeamsService](_.overviewHeader(teamId))
       .map(header => Response.json(header.toJson))
+  }
+
+  private def hallOfFameHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.hallOfFame(teamId))
+      .map(records => Response.json(records.toJson))
+  }
+
+  private def clubDreamTeamHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.clubDreamTeam(teamId))
+      .map(candidates => Response.json(candidates.toJson))
   }
 
   private def strengthRadarHandler = handler { (teamId: Long, _: Request) =>

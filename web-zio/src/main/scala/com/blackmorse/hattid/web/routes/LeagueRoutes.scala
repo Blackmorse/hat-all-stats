@@ -1,5 +1,7 @@
 package com.blackmorse.hattid.web.routes
 
+import com.blackmorse.hattid.web.service.ChppService
+
 import com.blackmorse.hattid.web.zios.{HattidEnv, restTableData}
 import com.blackmorse.hattid.web.databases.requests.matchdetails.*
 import com.blackmorse.hattid.web.databases.requests.model.promotions.PromotionWithType
@@ -58,7 +60,8 @@ object LeagueRoutes {
         (OrderingKeyPath(season = Some(season), leagueId = Some(leagueId)),
         statsType,
         sortBy))
-    } yield Response.json(entities.toJson)
+      players <- ZIO.serviceWithZIO[ChppService](_.withDreamTeamAvatars(entities))
+    } yield Response.json(players.toJson)
   }
   
   private def promotionsHandler: Handler[ClickhousePool & LeagueInfoServiceZIO, HattidError, (Int, Request), Response] = handler { (leagueId: Int, req: Request) =>

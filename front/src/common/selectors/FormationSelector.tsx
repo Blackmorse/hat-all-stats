@@ -59,7 +59,7 @@ class FormationSelector extends React.Component<FormationSelectorProps> {
             { (t) =>
             <div className="d-flex flex-row align-items-center mx-2  my-xs-2 my-sm-2 my-lg-0 my-md-0">
                 <span className='me-1'>{t('matches.formation')}:</span>
-                <Form.Select size='sm' value={this.props.currentFormation.toString()}
+                <Form.Select size='sm' aria-label={t('matches.formation')} value={this.props.currentFormation.toString()}
                     onChange={this.onChanged}>
                     {this.formations.map(formation => {
                         return <option key={"formation_selector_" + formation.toString()}

@@ -1,6 +1,7 @@
 import { Col, Row, Card } from "react-bootstrap"
 import {useTranslation} from "react-i18next"
 import CountryImage from "../common/elements/CountryImage"
+import PlayerAvatar from "../common/elements/PlayerAvatar"
 import Mappings from "../common/enums/Mappings"
 import { PagesEnum } from "../common/enums/PagesEnum"
 import {ageFormatter, injuryFormatter, salaryFormatter, stringSalaryFormatter} from "../common/Formatters"
@@ -25,9 +26,8 @@ const PlayerDetailsSection = (props: {playerProps: PlayerLevelDataProps}) => {
             <Row className='align-items-center row'>
                 <Col lg={5} md={12}>
                     <div className='d-flex flex-row'>
-                        <div className='mx-4' style={{position: 'relative', width: '120px', height: '160px'}}>
-                            {stateAndRequest.currentState.avatar.map((avatarPart, index) => <img key={`avatar-${index}`} src={'https://hattrick.org' + avatarPart.url}  
-                                style={{position: 'absolute', left: avatarPart.x + 'px', top: avatarPart.y + 'px'}}/>)}
+                        <div className='mx-4'>
+                            <PlayerAvatar parts={stateAndRequest.currentState.avatar} />
                         </div>
                         <Col>
                             <table style={{maxWidth: '220px'}} className='small-font border border-1 bg-light shadow-sm border-secondary overflow-visible m-2 table'>

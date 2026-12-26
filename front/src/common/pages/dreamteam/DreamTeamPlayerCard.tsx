@@ -2,13 +2,15 @@ import React from 'react'
 import { ratingFormatter } from '../../Formatters'
 import TeamLink from '../../links/TeamLink';
 import LeagueUnitLink from '../../links/LeagueUnitLink';
-import { DreamTeamPlayerPosition } from '../DreamTeamPage'
+import type DreamTeamPlayer from '../../../rest/models/player/DreamTeamPlayer';
 import { Card } from 'react-bootstrap';
 import PlayerLink from '../../links/PlayerLink';
+import PlayerAvatar from '../../elements/PlayerAvatar';
 
 interface Props {
-    dreamTeamPlayerPosition?: DreamTeamPlayerPosition,
-    showTeamCountryFlag?: boolean
+    dreamTeamPlayerPosition?: { player?: DreamTeamPlayer, position: string },
+    showTeamCountryFlag?: boolean,
+    stat?: React.ReactNode
 }
 
 class DreamTeamPlayerCard extends React.Component<Props> {
@@ -21,6 +23,9 @@ class DreamTeamPlayerCard extends React.Component<Props> {
         
         if (this.props.dreamTeamPlayerPosition.player !== undefined) {
             content = <>
+                <div className="d-flex justify-content-center mb-2">
+                    <PlayerAvatar parts={this.props.dreamTeamPlayerPosition.player.avatar ?? []} scale={0.5} />
+                </div>
                 <span className='text-center'>
                     <PlayerLink 
                         id={this.props.dreamTeamPlayerPosition.player!.playerSortingKey.playerId} 
@@ -39,6 +44,7 @@ class DreamTeamPlayerCard extends React.Component<Props> {
                         id={this.props.dreamTeamPlayerPosition.player.playerSortingKey.leagueUnitId} />
                 </span>
                 <span className='text-center'>{ratingFormatter(this.props.dreamTeamPlayerPosition.player.rating)}</span>
+                {this.props.stat && <span className="text-center">{this.props.stat}</span>}
             </>
         }
         
