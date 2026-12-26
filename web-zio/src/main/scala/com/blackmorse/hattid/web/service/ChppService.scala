@@ -13,6 +13,8 @@ import chpp.matchdetails.MatchDetailsRequest
 import chpp.matchdetails.models.MatchDetails
 import chpp.matches.MatchesRequest
 import chpp.matches.models.Matches
+import chpp.matchesarchive.MatchesArchiveRequest
+import chpp.matchesarchive.models.MatchesArchive
 import chpp.playerdetails.PlayerDetailsRequest
 import chpp.playerdetails.models.PlayerDetails
 import chpp.search.SearchRequest
@@ -156,6 +158,9 @@ class ChppService(chppClient: ChppClient) {
   
   def matches(teamId: Long): ZIO[Any, HattidError, Matches] =
     chppClient.executeZio[Matches, MatchesRequest](MatchesRequest(teamId = Some(teamId)))
+
+  def matchesArchive(teamId: Long): ZIO[Any, HattidError, MatchesArchive] =
+    chppClient.executeZio[MatchesArchive, MatchesArchiveRequest](MatchesArchiveRequest(teamId = Some(teamId)))
 
   def currentTeamPlayedMatchesAndUpcomingOpponents(teamId: Long): ZIO[Any, HattidError, (Seq[NearestMatch], Seq[(Long, String)])] =
     chppClient.executeZio[Matches, MatchesRequest](MatchesRequest(teamId = Some(teamId)))

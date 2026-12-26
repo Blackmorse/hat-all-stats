@@ -6,6 +6,7 @@ import com.blackmorse.hattid.web.models.web.league.LeagueTime
 import hattid.CommonData
 import com.blackmorse.hattid.web.zios.*
 import com.blackmorse.hattid.web.models.web.{BadRequestError, HattidError, NotFoundError}
+import com.blackmorse.hattid.web.service.cache.DivisionStrengthCache
 import com.blackmorse.hattid.web.service.leagueinfo.{Finished, LeagueInfoServiceZIO, Loading, Scheduled}
 import zio.*
 import zio.http.*
@@ -51,6 +52,7 @@ object LoaderRoutes {
       // TODO - update overview cache in case it's a reload of some round?
       leagueInfoServiceZIO <- ZIO.service[LeagueInfoServiceZIO]
       _                    <- leagueInfoServiceZIO.addAnotherRound(leagueId, season, round, roundInfos)
+      _                    <- ZIO.serviceWithZIO[DivisionStrengthCache](_.invalidateLeague(leagueId))
       _                    <- leagueInfoServiceZIO.setLoadingStatus(leagueId, Finished)
       _                    <- if (leagueId == CommonData.LAST_SERIES_LEAGUE_ID) leagueInfoServiceZIO.finishAll()
       else ZIO.unit

@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import TeamLevelDataProps from '../team/TeamLevelDataProps';
 import ExecutableComponent, { type StateAndRequest } from '../common/sections/HookExecutableComponent';
 import { getTeamRankingsRange } from '../rest/clients/TeamStatsClient';
 import type TeamRankingsStats from '../rest/models/team/TeamRankingsStats';
 import type TeamRanking from '../rest/models/team/TeamRanking';
-import { Box, Card, CardContent, CardHeader, Slider, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Slider, Tab, Tabs, Typography } from '@mui/material';
+import { Card } from 'react-bootstrap';
 import '../common/Formatters.css';
 import { useTranslation } from 'react-i18next';
 import RechartsSeasonChart, { ChartDataProps } from '../common/charts/RechartsSeasonChart';
@@ -51,9 +52,9 @@ interface Request {
 
 const TeamsCharts: React.FC<Props> = ({ props }) => {
     const { t } = useTranslation();
-    const seasons = props.seasons();
-    const minSeason = Math.min(...seasons);
-    const maxSeason = Math.max(...seasons);
+    const minSeason = props.foundedSeason();
+    // A newly founded club may precede the first loaded round of its season.
+    const maxSeason = Math.max(minSeason, props.currentSeason());
 
     // Configs using t
     const hatstatsConfig: ChartDataProps<TeamRanking>["fieldConfig"] = [
@@ -105,36 +106,20 @@ const TeamsCharts: React.FC<Props> = ({ props }) => {
         },
     ];
 
-    const [seasonRange, setSeasonRange] = useState<[number, number]>([Math.max(minSeason, maxSeason - 1), maxSeason]);
+    const [seasonRange, setSeasonRange] = useState<[number, number]>([minSeason, maxSeason]);
     const [activeTab, setActiveTab] = useState(0);
-    // Add a ref to track the widest range we've fetched
-    const loadedRangeRef = useRef<[number, number]>([Math.max(minSeason, maxSeason - 1), maxSeason]);
 
     const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
         setActiveTab(newValue);
     };
 
-    const initialRequest: Request = {
-        fromSeason: seasonRange[0],
-        toSeason: seasonRange[1],
-    };
-
     return <ExecutableComponent<Request, TeamRankingsStats>
-        initialRequest={initialRequest}
+        initialRequest={{ fromSeason: minSeason, toSeason: maxSeason }}
         responseToState={r => r!}
         executeRequest={(request, callback) => { getTeamRankingsRange(props.teamId(), request.fromSeason, request.toSeason, callback) }}
         content={(stateAndRequest: StateAndRequest<Request, TeamRankingsStats>) => {
             if (!stateAndRequest.currentState) {
                 return <></>;
-            }
-
-            // Update loaded range ref with current data range
-            const currentRequest = stateAndRequest.currentRequest;
-            if (currentRequest) {
-                loadedRangeRef.current = [
-                    Math.min(loadedRangeRef.current[0], currentRequest.fromSeason),
-                    Math.max(loadedRangeRef.current[1], currentRequest.toSeason)
-                ];
             }
 
             const teamRankings = stateAndRequest.currentState.teamRankings
@@ -147,68 +132,34 @@ const TeamsCharts: React.FC<Props> = ({ props }) => {
                     return a.round - b.round;
                 });
 
-            const handleSeasonChange = (_: any, newValue: number | number[]) => {
-                setSeasonRange(newValue as [number, number]);
-            };
-
-            const handleSeasonChangeCommitted = (_: any, newValue: number | number[]) => {
-                const newRange = newValue as [number, number];
-                setSeasonRange(newRange);
-
-                // Check if the new range is already covered by our loaded data
-                const [newFrom, newTo] = newRange;
-                const [loadedFrom, loadedTo] = loadedRangeRef.current;
-
-                // Only fetch if we need data outside our already loaded range
-                if (newFrom < loadedFrom || newTo > loadedTo) {
-                    // Update request with potentially wider range to avoid frequent refetches
-                    const requestFrom = Math.min(newFrom, loadedFrom);
-                    const requestTo = Math.max(newTo, loadedTo);
-                    stateAndRequest.setRequest({
-                        fromSeason: requestFrom,
-                        toSeason: requestTo
-                    });
-
-                    // Update our loaded range reference immediately
-                    loadedRangeRef.current = [requestFrom, requestTo];
-                }
-                // If range is within already loaded data, don't make a new request
-            };
-
             const card = (
-                <Card sx={{ mt: 2, boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }} >
-                    <CardHeader
-                        title={t('menu.team_overview')}
-                        sx={{
-                            backgroundColor: 'rgba(10, 114, 10, 0.1)', // Bootstrap light header
-                            fontWeight: 500,
-                            fontSize: '1.25rem',
-                            borderBottom: '1px solid #dee2e6'
-                        }}
-                    />
-                    <CardContent>
+                <Card as="section" className="shadow-sm">
+                    <Card.Header as="h2" className="lead mb-0">{t('team_charts.title')}</Card.Header>
+                    <Card.Body>
                         <Box sx={{ mb: 3, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: '100%' }}>
                             <Typography variant="caption" color="textSecondary" sx={{ mb: 0.5 }}>
                                 {t('team_charts.season_range')} {seasonRange[0] + props.seasonOffset()} - {seasonRange[1] + props.seasonOffset()}
                             </Typography>
-                            <Slider
+                            {minSeason < maxSeason && <Slider
                                 value={seasonRange}
-                                onChange={handleSeasonChange}
-                                onChangeCommitted={handleSeasonChangeCommitted}
+                                onChange={(_, range) => {
+                                    if (Array.isArray(range)) setSeasonRange([range[0], range[1]]);
+                                }}
                                 valueLabelDisplay="auto"
                                 valueLabelFormat={value => (value + props.seasonOffset()).toString()}
                                 min={minSeason}
                                 max={maxSeason}
                                 sx={{
                                     color: '#0a720a',
-                                    width: '20%'
+                                    width: { xs: '100%', sm: 280 }
                                 }}
-                            />
+                            />}
                         </Box>
                         <Tabs
                             value={activeTab}
                             onChange={handleTabChange}
-                            aria-label="team stats tabs"
+                            aria-label={t('team_charts.title')}
+                            variant="scrollable"
                             sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}
                         >
                             <Tab label={t('team_charts.tab.hatstats')} {...a11yProps(0)} />
@@ -320,7 +271,7 @@ const TeamsCharts: React.FC<Props> = ({ props }) => {
                                 </Box>
                             </Box>
                         </TabPanel>
-                    </CardContent>
+                    </Card.Body>
                 </Card>
             );
             return card;

@@ -9,7 +9,8 @@ interface TeamData extends CountryLevelData {
     leagueUnitName: string,
     teamId: number,
     teamName: string,
-    foundedDate: number
+    foundedDate: number,
+    foundedSeason: number
 }
 
 export default TeamData

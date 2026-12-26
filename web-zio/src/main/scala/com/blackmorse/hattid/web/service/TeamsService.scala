@@ -1,10 +1,15 @@
 package com.blackmorse.hattid.web.service
 
+import chpp.commonmodels.MatchType
 import chpp.teamdetails.models.{Team, TeamDetails}
-import com.blackmorse.hattid.web.databases.requests.model.team.CreatedSameTimeTeam
-import com.blackmorse.hattid.web.databases.requests.teamdetails.TeamsCreatedSameTimeRequest
-import com.blackmorse.hattid.web.databases.requests.teamrankings.CompareTeamRankingsRequest
+import com.blackmorse.hattid.web.databases.requests.matchdetails.{SeriesTeamRatingsRequest, StrengthRatingsRequest}
+import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
+import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
+import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest}
+import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
 import com.blackmorse.hattid.web.models.web.{HattidError, TeamComparison}
+import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar}
+import com.blackmorse.hattid.web.service.cache.DivisionStrengthCache
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.zios.CHPPServices
 import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
@@ -13,6 +18,7 @@ import zio.http.Client
 import zio.json.{DeriveJsonEncoder, JsonEncoder}
 
 import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Date
 
 case class CreatedSameTimeTeamExtended(season: Int,
@@ -35,6 +41,177 @@ class TeamsService{
 
   private val weekMs: Long = 1000L * 3600 * 24 * 7
   private val seasonMs = weekMs * 16
+
+  def foundedSeason(team: Team): Int = getSeasonAndRoundFromDate(team.foundedDate)._1
+
+  def strengthRadar(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool & DivisionStrengthCache, HattidError, TeamStrengthRadar] =
+    for {
+      chppService <- ZIO.service[ChppService]
+      (team, _) <- chppService.getTeamById(teamId)
+      leagueId = team.league.leagueId
+      series = team.leagueLevelUnit
+      leagueInfo <- ZIO.service[LeagueInfoServiceZIO]
+      (season, standings) <- leagueInfo.currentSeason(leagueId).zipPar(chppService.leagueDetails(series.leagueLevelUnitId))
+      divisionCache <- ZIO.service[DivisionStrengthCache]
+      (divisionRatings, seriesRatings) <- divisionCache.get(season, leagueId, series.leagueLevel)
+        .zipPar(StrengthRatingsRequest.execute(season, leagueId, series.leagueLevel, Some(series.leagueLevelUnitId)))
+      round = seriesRatings.map(_.round).maxOption
+      leader = standings.teams.find(_.position == 1)
+      clubRatings = seriesRatings.filter(_.teamId == teamId)
+      leaderRatings = seriesRatings.filter(row => leader.exists(_.teamId == row.teamId))
+    } yield {
+      def compare(inWindow: RoundStrengthRatings => Boolean): StrengthComparison =
+        StrengthComparison(
+          averageStrength(clubRatings.filter(inWindow)),
+          averageStrength(divisionRatings.filter(inWindow)),
+          averageStrength(seriesRatings.filter(inWindow)),
+          averageStrength(leaderRatings.filter(inWindow))
+        )
+
+      TeamStrengthRadar(season, round, leader.map(_.teamName),
+        seasonAverage = compare(row => round.exists(row.round <= _)),
+        latestRound = compare(row => round.contains(row.round)))
+    }
+
+  private def averageStrength(rows: List[RoundStrengthRatings]): Option[StrengthProfile] = {
+    val count = rows.map(_.matchCount).sum
+    Option.when(count > 0) {
+      StrengthProfile(
+        rows.map(_.attackTotal).sum / count,
+        rows.map(_.defenseTotal).sum / count,
+        rows.map(_.midfieldTotal).sum / count
+      )
+    }
+  }
+
+  def overviewHeader(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool, HattidError, TeamOverviewHeader] =
+    for {
+      chppService <- ZIO.service[ChppService]
+      (team, _)   <- chppService.getTeamById(teamId)
+      (rankings, recentForm) <- headerRankings(team).zipPar(recentLeagueForm(chppService, teamId))
+    } yield TeamOverviewHeader(
+      rankings,
+      recentForm,
+      team.numberOfUndefeated,
+      Some(team.fanclub.fanclubSize).filter(_ > 0)
+    )
+
+  private def recentLeagueForm(chppService: ChppService, teamId: Long): ZIO[Any, HattidError, Seq[TeamFormMatch]] = {
+    val formSize = 5
+
+    for {
+      matches <- chppService.matches(teamId)
+      recent = matches.team.matchList
+        .filter(m => m.matchType == MatchType.LEAGUE_MATCH && m.status == "FINISHED")
+        .flatMap { m =>
+          for {
+            homeGoals <- m.homeGoals
+            awayGoals <- m.awayGoals
+          } yield m.matchDate.getTime -> formMatch(m.matchId, m.sourceSystem, m.homeTeam.homeTeamId == teamId,
+            (m.homeTeam.homeTeamName, homeGoals), (m.awayTeam.awayTeamName, awayGoals))
+        }
+        .distinctBy(_._2.matchId)
+      // The recent CHPP feed can contain fewer than five finished league matches.
+      archive <- ZIO.when(recent.size < formSize) {
+        chppService.matchesArchive(teamId)
+          .tapError(error => ZIO.logWarning(s"Could not load archived league results for team $teamId: $error"))
+          .option
+      }
+      archived = archive.flatten.toSeq.flatMap(_.team.matchList)
+        .filter(_.matchType == MatchType.LEAGUE_MATCH)
+        .map { m =>
+          m.matchDate.getTime -> formMatch(m.matchId, "Hattrick", m.homeTeam.homeTeamId == teamId,
+            (m.homeTeam.homeTeamName, m.homeGoals), (m.awayTeam.awayTeamName, m.awayGoals))
+        }
+    } yield (recent ++ archived)
+      .distinctBy(_._2.matchId)
+      .sortBy { case (date, result) => (date, result.matchId) }
+      .takeRight(formSize)
+      .reverse
+      .map(_._2)
+  }
+
+  private def formMatch(matchId: Long, sourceSystem: String, isHome: Boolean,
+                        home: (String, Int), away: (String, Int)): TeamFormMatch = {
+    val ((_, goalsFor), (opponent, goalsAgainst)) = if (isHome) (home, away) else (away, home)
+    TeamFormMatch(matchId, sourceSystem, opponent, goalsFor, goalsAgainst)
+  }
+
+  private def headerRankings(team: Team): ZIO[LeagueInfoServiceZIO & ClickhousePool, HattidError, Option[TeamHeaderRankings]] = {
+    val leagueId = team.league.leagueId
+    val division = team.leagueLevelUnit.leagueLevel
+
+    for {
+      snapshots <- TeamRankingsRequest.execute(None, None, leagueId, team.teamId)
+      countryRankings = snapshots.filter(_.rankType == "league_id").sortBy(r => (r.season, r.round)).reverse
+      result <- ZIO.foreach(countryRankings.headOption) { current =>
+        val previous = countryRankings.find(r => r.season != current.season || r.round != current.round)
+        val divisionRanking = snapshots.find(r =>
+          r.rankType == "division_level" && r.season == current.season && r.round == current.round && r.divisionLevel == division)
+        val countryPosition = current.hatstatsPosition + 1
+        val divisionPosition = divisionRanking.map(_.hatstatsPosition + 1)
+
+        for {
+          leagueInfo <- ZIO.service[LeagueInfoServiceZIO]
+          percentFor = (position: Int, divisionLevel: Option[Int]) =>
+            leagueInfo.numberOfTeamsForLeaguePerRound(leagueId, divisionLevel, current.season).option.map { counts =>
+              counts.flatMap(_.find(_._1 == current.round)).map(_._2)
+                .filter(_ >= position).map(total => math.ceil(100.0 * position / total).toInt)
+            }
+          (countryPercent, divisionPercent) <- percentFor(countryPosition, None).zipPar(
+            ZIO.foreach(divisionPosition)(position => percentFor(position, Some(division))).map(_.flatten)
+          )
+          seriesHighlight <- SeriesTeamRatingsRequest
+            .execute(current.season, leagueId, division, team.leagueLevelUnit.leagueLevelUnitId, current.round)
+            .map(ratings => bestSeriesRanking(team.teamId, ratings))
+          founding <- foundingHighlight(team, current)
+        } yield TeamHeaderRankings(
+          season = current.season,
+          round = current.round,
+          countryHatstatsPosition = countryPosition,
+          countryHatstatsPercent = countryPercent,
+          previousCountryHatstats = previous.map(r => RoundPosition(r.season, r.round, r.hatstatsPosition + 1)),
+          divisionHatstatsPosition = divisionPosition,
+          divisionHatstatsPercent = divisionPercent,
+          seriesHighlight = seriesHighlight,
+          founding = founding
+        )
+      }
+    } yield result
+  }
+
+  private def bestSeriesRanking(teamId: Long, ratings: List[SeriesTeamRatings]): Option[SeriesRankingHighlight] =
+    ratings.find(_.teamId == teamId).map { team =>
+      val metrics: Seq[(String, SeriesTeamRatings => Int)] = Seq(
+        "hatstats" -> (_.hatstats),
+        "midfield" -> (_.midfield),
+        "defense" -> (_.defense),
+        "attack" -> (_.attack)
+      )
+      val positions = metrics.map { case (name, value) =>
+        val teamValue = value(team)
+        val ahead = ratings.count { other =>
+          val otherValue = value(other)
+          otherValue > teamValue || (otherValue == teamValue && other.teamId < teamId)
+        }
+        name -> (ahead + 1)
+      }
+      val best = positions.map(_._2).min
+      SeriesRankingHighlight(best, positions.collect { case (name, position) if position == best => name })
+    }
+
+  private def foundingHighlight(team: Team, ranking: TeamRankings): ZIO[ClickhousePool, HattidError, Option[FoundingHighlight]] = {
+    val founded = new java.sql.Date(ranking.founded.getTime).toLocalDate
+    val currentFounded = team.foundedDate.toInstant.atZone(ZoneId.of("CET")).toLocalDate
+    if (founded != currentFounded || founded.toEpochDay <= 0) ZIO.none
+    else CountryFoundingCountsRequest
+      .execute(team.league.leagueId, ranking.season, ranking.round, founded.toEpochDay)
+      .map(_.collect {
+        // The stored rank breaks same-day ties by team ID. Only count strictly younger clubs.
+        case (total, younger) if total > 1 && ranking.foundedPosition < total - younger =>
+          FoundingHighlight((100 * younger / (total - 1)).toInt, ranking.foundedPosition + 1)
+      })
+  }
 
   def teamsCreatedSamePeriod(period: HattrickPeriod, 
                              foundedDate: Date,

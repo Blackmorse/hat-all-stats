@@ -6,8 +6,8 @@ import { StatsTypeEnum } from '../../../rest/models/StatisticsParameters';
 import { SelectorsEnum } from '../SelectorsEnum';
 import TableColumns from '../TableColumns';
 import { useTranslation } from 'react-i18next';
-import { loddarStats } from '../../Formatters';
 import { PagesEnum } from '../../enums/PagesEnum';
+import { teamHatstatsColumns } from './teamHatstatsColumns';
 
 const TeamHatstatsTable = <LevelProps extends LevelDataProps>(props: LevelDataPropsWrapper<LevelProps>) => {
     const [ t, _i18n ] = useTranslation()
@@ -25,26 +25,7 @@ const TeamHatstatsTable = <LevelProps extends LevelDataProps>(props: LevelDataPr
             TableColumns.postitionsTableColumn(),
             TableColumns.teamTableColumn(ths => ths.teamSortingKey, props.showCountryFlags),
             TableColumns.leagueUnitTableColumn(ths => ths.teamSortingKey),
-            {
-                columnHeader: { title: t('table.hatstats'), sortingField: 'hatstats'},
-                columnValue:  { provider: ths => ths.hatStats.toString(), center: true}
-            },
-            {
-                columnHeader: { title: t('table.midfield'), sortingField: 'midfield'},
-                columnValue:  { provider: ths => (ths.midfield * 3).toString(), center: true }
-            },
-            {
-                columnHeader: { title: t('table.defense'), sortingField: 'defense'},
-                columnValue:  { provider: ths => ths.defense.toString(), center: true }
-            },
-            {
-                columnHeader: { title: t('table.attack'), sortingField: 'attack'},
-                columnValue:  { provider: ths => ths.attack.toString(), center: true }
-            },
-            {
-                columnHeader: { title: t('table.loddar_stats'), sortingField: 'loddar_stats'},
-                columnValue:  { provider: ths => loddarStats(ths.loddarStats), center: true }
-            }
+            ...teamHatstatsColumns(t),
         ]}
     />
 }

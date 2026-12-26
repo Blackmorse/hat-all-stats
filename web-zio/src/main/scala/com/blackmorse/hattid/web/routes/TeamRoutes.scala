@@ -28,6 +28,8 @@ object TeamRoutes {
 
   val routes = Seq(
     GetTeam -> teamDataHandler,
+    GetTeam / "overviewHeader" -> overviewHeaderHandler,
+    GetTeam / "strengthRadar" -> strengthRadarHandler,
     GetTeam / "teamRankings" -> teamRankingsHandler,
     GetTeam / "teamRankingsRange" -> teamRankingsRangeHandler,
     GetTeam / "playerGoalGames" -> playerStatsHandler(PlayerGamesGoalsRequest),
@@ -43,6 +45,16 @@ object TeamRoutes {
     Method.GET / "api" / "team" / "stats" / "teamsFoundedSameDate" -> teamsFoundedSameDateHandler,
     Method.GET / "api" / "team" / "stats" / "compareTeams" -> compareTeamsHandler,
   )
+
+  private def overviewHeaderHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.overviewHeader(teamId))
+      .map(header => Response.json(header.toJson))
+  }
+
+  private def strengthRadarHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.strengthRadar(teamId))
+      .map(radar => Response.json(radar.toJson))
+  }
   
   
 
@@ -198,6 +210,7 @@ object TeamRoutes {
 
   private def getRestTeamData(team: Team) = {
     for {
+      teamsService <- ZIO.service[TeamsService]
       leagueInfoService <- ZIO.service[LeagueInfoServiceZIO]
       leagueState <- leagueInfoService.leagueState(team.league.leagueId)
     } yield RestTeamData(
@@ -210,6 +223,7 @@ object TeamRoutes {
       teamId = team.teamId,
       teamName = team.teamName,
       foundedDate = team.foundedDate.getTime,
+      foundedSeason = teamsService.foundedSeason(team),
       seasonOffset = leagueState.league.seasonOffset,
       seasonRoundInfo = leagueState.seasonRoundInfo,
       currency = CurrencyUtils.currencyName(leagueState.league.country),
