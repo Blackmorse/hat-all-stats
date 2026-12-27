@@ -1,6 +1,8 @@
 .result_span {
-    min-width: 30px;
-    padding-left: 15px;
+    min-width: max-content;
+    padding-inline: 4px;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .home_team_span {

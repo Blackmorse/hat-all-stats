@@ -8,7 +8,7 @@ import { getSimilarMatchesByRatingsWithAnnoy, SimilarMatchesRequest } from '../.
 import SimilarMatchesStats from '../../rest/models/match/SimilarMatchesStats'
 import SingleMatch from '../../rest/models/match/SingleMatch'
 import './MatchSimulatorInfo.css'
-import { Slider } from '@mui/material'
+import { Slider, Tooltip } from '@mui/material'
 
 
 const MatchSimulatorInfo = (props: {singleMatch: SingleMatch}) => {
@@ -17,7 +17,7 @@ const MatchSimulatorInfo = (props: {singleMatch: SingleMatch}) => {
     const [ considerTacticSkill, setConsiderTacticSkill ] = React.useState(false)
     const [ considerSetPiecesLevels, setConsiderSetPiecesLevels ] = React.useState(false)
 
-    const [ t, _i18n ] = useTranslation()
+    const [ t, i18n ] = useTranslation()
 
     const createRequest = () => {
         return {
@@ -39,25 +39,29 @@ const MatchSimulatorInfo = (props: {singleMatch: SingleMatch}) => {
     }
 
     const resultsContent = (stats: SimilarMatchesStats) => {
-        let homeRate = Math.floor(100 * stats.wins / (stats.wins + stats.draws + stats.loses))
-        let drawRate = Math.floor(100 * stats.draws / (stats.wins + stats.draws + stats.loses))
-        let awayRate = Math.floor(100 * stats.loses / (stats.wins + stats.draws + stats.loses))
-        if (stats.wins + stats.draws + stats.loses === 0) {
-            homeRate = 33
-            drawRate = 33
-            awayRate = 33
-        }
+        const total = stats.wins + stats.draws + stats.loses
+        const percentFormat = new Intl.NumberFormat(i18n.resolvedLanguage, {
+            style: 'percent',
+            maximumFractionDigits: 1
+        })
+        const countFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
+        const outcomes = [
+            {className: 'home_team_span', count: stats.wins},
+            {className: 'draw_span', count: stats.draws},
+            {className: 'away_team_span', count: stats.loses}
+        ]
+
         return <>
             <Container className='d-flex justify-content-center'>
-                <span className='home_team_span result_span' style={{width: homeRate.toString() + '%'}}>
-                    {stats.wins}
-                </span> 
-                <span className='draw_span result_span' style={{width: drawRate.toString() + '%'}}>
-                    {stats.draws}
-                </span>
-                <span className='away_team_span result_span' style={{width: awayRate.toString() + '%'}}>
-                    {stats.loses}
-                </span>
+                {outcomes.map(({className, count}) => {
+                    const share = total === 0 ? 0 : count / total
+                    const width = total === 0 ? 100 / outcomes.length : share * 100
+                    return <Tooltip key={className} title={`${t('menu.matches')}: ${countFormat.format(count)}`} describeChild>
+                        <span className={`${className} result_span`} style={{width: `${width}%`}} tabIndex={0}>
+                            {percentFormat.format(share)}
+                        </span>
+                    </Tooltip>
+                })}
             </Container>
             <Container className='mt-2'>
                 <Row className='px-3'>

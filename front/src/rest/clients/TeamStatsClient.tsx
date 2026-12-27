@@ -18,7 +18,15 @@ import type ClubBestMatch from '../models/team/ClubBestMatch';
 
 const axios = ax.create({ baseURL: import.meta.env.VITE_HATTID_SERVER_URL })
 
-
+export function getTeamLogo(teamId: number): Promise<string | undefined> {
+    return axios.get<string | null>(`/api/team/${teamId}/logo`)
+        .then(({ data }) => {
+            if (!data) return undefined;
+            const url = new URL(data, 'https://www.hattrick.org');
+            return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined;
+        })
+        .catch(() => undefined);
+}
 export function getTeamSalaryTSI(request: LevelRequest,
         statisticsParameters: StatisticsParameters,
         playedInLastMatch: boolean,
