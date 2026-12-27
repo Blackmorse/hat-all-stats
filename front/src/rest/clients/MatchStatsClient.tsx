@@ -6,6 +6,18 @@ import SingleMatch from "../models/match/SingleMatch";
 
 const axios = ax.create({ baseURL: import.meta.env.VITE_HATTID_SERVER_URL })
 
+export interface MatchStars {
+    home?: number;
+    away?: number;
+}
+
+export async function getMatchStars(matchId: number, homeTeamId: number, awayTeamId: number, signal: AbortSignal) {
+    const response = await axios.get<MatchStars>('/api/matches/stars', {
+        params: { matchId, homeTeamId, awayTeamId }, signal,
+    });
+    return response.data;
+}
+
 export interface SimilarMatchesRequest {
     singleMatch: SingleMatch,
     accuracy: number,

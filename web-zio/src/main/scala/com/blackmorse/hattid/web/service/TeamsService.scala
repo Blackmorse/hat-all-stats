@@ -2,11 +2,11 @@ package com.blackmorse.hattid.web.service
 
 import chpp.commonmodels.MatchType
 import chpp.teamdetails.models.{Team, TeamDetails}
-import com.blackmorse.hattid.web.databases.requests.matchdetails.{SeriesTeamRatingsRequest, StrengthRatingsRequest}
+import com.blackmorse.hattid.web.databases.requests.matchdetails.{ClubBestMatchesRequest, SeriesTeamRatingsRequest, StrengthRatingsRequest}
 import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
 import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPlayerSnapshotsRequest
 import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
-import com.blackmorse.hattid.web.models.web.teams.ClubDreamTeamCandidate
+import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate}
 import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
@@ -48,6 +48,17 @@ class TeamsService{
   private val seasonMs = weekMs * 16
 
   def foundedSeason(team: Team): Int = getSeasonAndRoundFromDate(team.foundedDate)._1
+
+  def clubBestMatches(teamId: Long): ZIO[ChppService & ClickhousePool, HattidError, List[ClubBestMatch]] =
+    for {
+      records <- ClubBestMatchesRequest.execute(teamId)
+      chpp <- ZIO.service[ChppService]
+      withStars <- ZIO.foreachPar(records) { record =>
+        val matc = record.teamMatch
+        chpp.matchStars(matc.matchId, matc.homeTeam.teamId, matc.awayTeam.teamId)
+          .map(stars => record.copy(homeStars = stars.home, awayStars = stars.away))
+      }
+    } yield withStars
 
   def clubDreamTeam(teamId: Long): ZIO[ChppService & ClickhousePool, HattidError, List[ClubDreamTeamCandidate]] =
     for {

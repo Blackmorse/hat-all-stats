@@ -30,6 +30,7 @@ object TeamRoutes {
     GetTeam -> teamDataHandler,
     GetTeam / "overviewHeader" -> overviewHeaderHandler,
     GetTeam / "hallOfFame" -> hallOfFameHandler,
+    GetTeam / "clubBestMatches" -> clubBestMatchesHandler,
     GetTeam / "dreamTeam" -> clubDreamTeamHandler,
     GetTeam / "strengthRadar" -> strengthRadarHandler,
     GetTeam / "teamRankings" -> teamRankingsHandler,
@@ -55,6 +56,11 @@ object TeamRoutes {
 
   private def hallOfFameHandler = handler { (teamId: Long, _: Request) =>
     ZIO.serviceWithZIO[TeamsService](_.hallOfFame(teamId))
+      .map(records => Response.json(records.toJson))
+  }
+
+  private def clubBestMatchesHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.serviceWithZIO[TeamsService](_.clubBestMatches(teamId))
       .map(records => Response.json(records.toJson))
   }
 

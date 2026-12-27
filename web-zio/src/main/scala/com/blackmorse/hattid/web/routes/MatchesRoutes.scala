@@ -18,6 +18,7 @@ object MatchesRoutes {
     Method.POST / "api" / "matches" / "similarMatchesByRatings" -> similarMatchesByRatingsHandler,
     Method.POST / "api" / "matches" / "similarMatchesByRatingsWithAnnoy" -> similarMatchesByRatingsWithAnnyHandler,
     Method.GET  / "api" / "matches" / "singleMatch" -> singleMatchHandler,
+    Method.GET  / "api" / "matches" / "stars" -> matchStarsHandler,
   )
   
   private def singleMatchHandler = handler { (req: Request) =>
@@ -36,6 +37,17 @@ object MatchesRoutes {
         awayGoals = Some(awayTeam.goals),
         matchId = Some(matc.matchId)).toJson
     }
+  }
+
+  private def matchStarsHandler = handler { (req: Request) =>
+    for {
+      matchId <- req.longParam("matchId")
+      homeTeamId <- req.longParam("homeTeamId")
+      awayTeamId <- req.longParam("awayTeamId")
+      _ <- ZIO.fail(BadRequestError("Match ID and team IDs must be positive"))
+        .when(matchId <= 0 || homeTeamId <= 0 || awayTeamId <= 0)
+      stars <- ZIO.serviceWithZIO[ChppService](_.matchStars(matchId, homeTeamId, awayTeamId))
+    } yield Response.json(stars.toJson)
   }
 
   private def similarMatchesByRatingsWithAnnyHandler = handler { (req: Request) => 

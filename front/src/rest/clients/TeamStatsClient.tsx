@@ -13,6 +13,7 @@ import type TeamOverviewHeader from '../models/team/TeamOverviewHeader';
 import type TeamStrengthRadar from '../models/team/TeamStrengthRadar';
 import type { HallOfFameEntry } from '../models/team/HallOfFame';
 import type ClubDreamTeamCandidate from '../models/team/ClubDreamTeamCandidate';
+import type ClubBestMatch from '../models/team/ClubBestMatch';
 
 
 const axios = ax.create({ baseURL: import.meta.env.VITE_HATTID_SERVER_URL })
@@ -53,6 +54,13 @@ export function getTeamStrengthRadar(teamId: number,
 export function getTeamHallOfFame(teamId: number,
         callback: (loading: LoadingEnum, records?: HallOfFameEntry[]) => void) {
     axios.get<HallOfFameEntry[]>(`/api/team/${teamId}/hallOfFame`)
+        .then(response => parseAxiosResponse(response, callback))
+        .catch(() => callback(LoadingEnum.ERROR))
+}
+
+export function getClubBestMatches(teamId: number,
+        callback: (loading: LoadingEnum, records?: ClubBestMatch[]) => void) {
+    axios.get<ClubBestMatch[]>(`/api/team/${teamId}/clubBestMatches`)
         .then(response => parseAxiosResponse(response, callback))
         .catch(() => callback(LoadingEnum.ERROR))
 }
