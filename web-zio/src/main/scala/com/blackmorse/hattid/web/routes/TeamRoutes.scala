@@ -11,7 +11,7 @@ import com.blackmorse.hattid.web.databases.requests.teamrankings.TeamRankingsReq
 import com.blackmorse.hattid.web.databases.requests.{ClickhouseStatisticsRequest, OrderingKeyPath}
 import com.blackmorse.hattid.web.zios.*
 import com.blackmorse.hattid.web.models.clickhouse.NearestMatch
-import com.blackmorse.hattid.web.models.web.HattidError
+import com.blackmorse.hattid.web.models.web.{BadRequestError, HattidError}
 import com.blackmorse.hattid.web.models.web.rest.RestTeamData
 import com.blackmorse.hattid.web.models.web.teams.RestTeamRankings
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
@@ -28,6 +28,7 @@ object TeamRoutes {
 
   val routes = Seq(
     GetTeam -> teamDataHandler,
+    GetTeam / "logo" -> teamLogoHandler,
     GetTeam / "overviewHeader" -> overviewHeaderHandler,
     GetTeam / "hallOfFame" -> hallOfFameHandler,
     GetTeam / "clubBestMatches" -> clubBestMatchesHandler,
@@ -48,6 +49,12 @@ object TeamRoutes {
     Method.GET / "api" / "team" / "stats" / "teamsFoundedSameDate" -> teamsFoundedSameDateHandler,
     Method.GET / "api" / "team" / "stats" / "compareTeams" -> compareTeamsHandler,
   )
+
+  private def teamLogoHandler = handler { (teamId: Long, _: Request) =>
+    ZIO.fail(BadRequestError("Team ID must be positive")).when(teamId <= 0) *>
+      ZIO.serviceWithZIO[ChppService](_.getTeamLogo(teamId))
+        .map(logo => Response.json(logo.toJson))
+  }
 
   private def overviewHeaderHandler = handler { (teamId: Long, _: Request) =>
     ZIO.serviceWithZIO[TeamsService](_.overviewHeader(teamId))

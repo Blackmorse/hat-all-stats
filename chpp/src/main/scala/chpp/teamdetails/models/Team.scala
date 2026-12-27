@@ -27,7 +27,8 @@ case class Team(teamId: Int,
                 youthTeamId: Int,
                 youthTeamName: String,
                 flags: Flags,
-                trophyList: Seq[Trophy])
+                trophyList: Seq[Trophy],
+                logoUrl: Option[String] = None)
 
 object Team extends BaseXmlMapper {
   implicit val reader: XmlReader[Team] = (
@@ -52,5 +53,6 @@ object Team extends BaseXmlMapper {
     (__ \ "YouthTeamName").read[String],
     (__ \ "Flags").read[Flags],
     (__ \ "TrophyList" \ "Trophy").read(using seq[Trophy]),
+    (__ \ "LogoURL").read[String].optional.map(_.map(_.trim).filter(_.nonEmpty)),
     ).mapN(apply)
 }

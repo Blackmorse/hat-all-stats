@@ -113,6 +113,8 @@ class ChppService private (chppClient: ChppClient,
   def getTeamsSimple(teamId: Long): ZIO[Any, HattidError, TeamDetails] =
       chppClient.executeZio[TeamDetails, TeamDetailsRequest](TeamDetailsRequest(teamId = Some(teamId)))
 
+  def getTeamLogo(teamId: Long): IO[HattidError, Option[String]] =
+    getTeamsSimple(teamId).map(_.teams.find(_.teamId == teamId).flatMap(_.logoUrl))
 
   def playerDetails(playerId: Long): ZIO[Any, HattidError, PlayerDetails] =
     fetchPlayerDetails(playerId)
