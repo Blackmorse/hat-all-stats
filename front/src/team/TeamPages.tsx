@@ -20,6 +20,7 @@ import '../i18n'
 import TeamRankingsTable from './TeamRankingsTable';
 import TeamOverviewPage from './overview/TeamOverviewPage';
 import TeamHistoryPage from './history/TeamHistoryPage';
+import ClubBestMatchesPage from './matches/ClubBestMatchesPage';
 
 export default function pages(): Map<PagesEnum, (props: TeamLevelDataProps) => JSX.Element> {
     const pagesMap = new Map<PagesEnum, (props: TeamLevelDataProps) => JSX.Element>()
@@ -27,6 +28,8 @@ export default function pages(): Map<PagesEnum, (props: TeamLevelDataProps) => J
     pagesMap.set(PagesEnum.TEAM_OVERVIEW, props => <TeamOverviewPage team={props} />)
     pagesMap.set(PagesEnum.CLUB_HISTORY, props => <TeamHistoryPage key={props.teamId()} teamId={props.teamId()}
         countries={props.countriesMap()} />)
+    pagesMap.set(PagesEnum.CLUB_BEST_MATCHES, props => <ClubBestMatchesPage key={props.teamId()}
+        teamId={props.teamId()} seasonOffset={props.seasonOffset()} />)
     pagesMap.set(PagesEnum.TEAM_RANKINGS, props => <TeamRankingsTable props={props} />)
     pagesMap.set(PagesEnum.MATCH_ANALYZER, props => <OpponentAnalyzerSection props={props} />)
     pagesMap.set(PagesEnum.PLAYER_GOAL_GAMES, props => <PlayerGoalsGamesTable<TeamLevelDataProps> levelDataProps={props} />)

@@ -3,6 +3,7 @@ export enum PagesEnum {
     LEAGUE_UNITS = "menu.best_league_units",
     TEAM_OVERVIEW = "menu.team_overview",
     CLUB_HISTORY = "menu.club_history",
+    CLUB_BEST_MATCHES = "club_best_matches.title",
     PLAYER_GOAL_GAMES = "menu.player_goal_games",
     PLAYER_CARDS = "menu.player_cards",
     PLAYER_SALARY_TSI = "menu.player_salary_tsi",

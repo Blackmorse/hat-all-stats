@@ -11,6 +11,8 @@ import chpp.managercompendium.ManagerCompendiumRequest
 import chpp.managercompendium.models.ManagerCompendium
 import chpp.matchdetails.MatchDetailsRequest
 import chpp.matchdetails.models.MatchDetails
+import chpp.matchlineup.MatchLineupRequest
+import chpp.matchlineup.models.MatchLineup
 import chpp.matches.MatchesRequest
 import chpp.matches.models.Matches
 import chpp.matchesarchive.MatchesArchiveRequest
@@ -29,6 +31,7 @@ import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
 import com.blackmorse.hattid.web.databases.requests.model.player.DreamTeamPlayer
 import com.blackmorse.hattid.web.databases.requests.teamrankings.HistoryTeamLeagueUnitInfoRequest
 import com.blackmorse.hattid.web.models.clickhouse.NearestMatch
+import com.blackmorse.hattid.web.models.web.matches.MatchStars
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import com.blackmorse.hattid.web.models.web.{BadGatewayError, BadRequestError, HattidError, NotFoundError, TeamNotFoundError}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
@@ -46,6 +49,7 @@ object NearestMatches {
 
 object ChppService {
   private type RosterAvatars = Map[Long, Seq[AvatarPart]]
+  private case class LineupKey(matchId: Long, teamId: Long)
 
   def make: ZLayer[ChppClient, Nothing, ChppService] = ZLayer {
     for {
@@ -56,8 +60,30 @@ object ChppService {
         lookup = Lookup((teamId: Int) => avatarRequests.withPermit(fetchTeamAvatars(chppClient, teamId))
           .timeoutFail(BadGatewayError(s"Avatar lookup for team $teamId timed out"))(Duration.fromSeconds(5)))
       )(exit => if (exit.isSuccess) Duration.fromSeconds(900) else Duration.fromSeconds(30))
-    } yield new ChppService(chppClient, avatars)
+      lineupRequests <- Semaphore.make(8)
+      lineupStars <- Cache.makeWith(
+        capacity = 4096,
+        lookup = Lookup((key: LineupKey) => lineupRequests.withPermit(fetchLineupStars(chppClient, key))
+          .timeoutFail(BadGatewayError(s"Lineup lookup for match ${key.matchId} timed out"))(Duration.fromSeconds(5)))
+      )(exit => exit match
+        case zio.Exit.Success(Some(_)) => Duration.fromSeconds(43200)
+        case _ => Duration.fromSeconds(30)
+      )
+    } yield new ChppService(chppClient, avatars, lineupStars)
   }
+
+  private def fetchLineupStars(chppClient: ChppClient, key: LineupKey): IO[HattidError, Option[Double]] =
+    chppClient.executeZio[MatchLineup, MatchLineupRequest](MatchLineupRequest(
+      matchId = Some(key.matchId), teamId = Some(key.teamId)
+    )).map { lineup =>
+      Option.when(lineup.team.teamId == key.teamId)(lineup.team.lineup)
+        .flatMap { players =>
+          val starsByPlayer = players.flatMap { player =>
+            player.ratingStars.filter(_ > 0).map(player.playerId -> _)
+          }.groupMapReduce(_._1)(_._2)(math.max)
+          Option.when(starsByPlayer.nonEmpty)(starsByPlayer.values.sum)
+        }
+    }.tapError(error => ZIO.logWarning(s"CHPP lineup lookup for match ${key.matchId}, team ${key.teamId} failed: $error"))
 
   private def fetchTeamAvatars(chppClient: ChppClient, teamId: Int): IO[HattidError, RosterAvatars] =
     chppClient.executeZio[AvatarContainer, AvatarRequest](AvatarRequest(teamId = Some(teamId)))
@@ -68,7 +94,9 @@ object ChppService {
       }.toMap)
 }
 
-class ChppService private (chppClient: ChppClient, avatars: Cache[Int, HattidError, ChppService.RosterAvatars]) {
+class ChppService private (chppClient: ChppClient,
+                          avatars: Cache[Int, HattidError, ChppService.RosterAvatars],
+                          lineupStars: Cache[ChppService.LineupKey, HattidError, Option[Double]]) {
 
   private def withClient[R, E, A](f: (chppClient: ChppClient) => ZIO[R, E, A]): ZIO[R & ChppClient, E, A] =
     ZIO.serviceWithZIO[ChppClient](f)
@@ -99,6 +127,10 @@ class ChppService private (chppClient: ChppClient, avatars: Cache[Int, HattidErr
 
   def fetchPlayerDetails(playerId: Long): ZIO[Any, HattidError, PlayerDetails] =
     chppClient.executeZio[PlayerDetails, PlayerDetailsRequest](PlayerDetailsRequest(playerId = playerId))
+
+  def matchStars(matchId: Long, homeTeamId: Long, awayTeamId: Long): ZIO[Any, Nothing, MatchStars] =
+    lineupStars.get(ChppService.LineupKey(matchId, homeTeamId)).orElseSucceed(None)
+      .zipWithPar(lineupStars.get(ChppService.LineupKey(matchId, awayTeamId)).orElseSucceed(None))(MatchStars.apply)
 
   private def findTeamId(teamDetails: TeamDetails, teamId: Long): Either[TeamNotFoundError, Team] = {
     val teamOpt = teamDetails.teams
