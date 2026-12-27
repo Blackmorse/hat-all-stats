@@ -14,7 +14,7 @@ import { getTeamOverviewHeader } from '../../rest/clients/TeamStatsClient';
 import { type default as HeaderData, type RoundPosition, type StrengthMetric, type TeamFormMatch } from '../../rest/models/team/TeamOverviewHeader';
 import { StatsTypeEnum } from '../../rest/models/StatisticsParameters';
 import TeamLevelDataProps from '../TeamLevelDataProps';
-import TeamRankingPreview from './TeamRankingPreview';
+import TeamRankingPreview, { type PreviewMetric } from './TeamRankingPreview';
 
 const rankingPreviewChipSx = {
     cursor: 'help',
@@ -83,7 +83,7 @@ function RankingPreview({ team, snapshot, divisionLevel, metric, ranking, childr
     team: TeamLevelDataProps;
     snapshot: RoundPosition;
     divisionLevel?: number;
-    metric: StrengthMetric;
+    metric: PreviewMetric;
     ranking: RankingParameters;
     children: ReactElement;
 }) {
@@ -116,8 +116,10 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
             content={({ currentState: header }) => {
                 const rankings = header?.rankings;
                 const strengths = rankings?.strengths ?? [];
+                const age = rankings?.ageHighlight;
+                const foundingRanking = RankingParametersProvider.FOUNDED_DATE();
                 return <Stack spacing={1.5}>
-                    {rankings && strengths.length > 0 && <Box>
+                    {rankings && (strengths.length > 0 || age) && <Box>
                         <Typography variant="caption" color="text.secondary">
                             {t('team_header.snapshot', { season: rankings.season + team.seasonOffset(), round: rankings.round })}
                         </Typography>
@@ -161,6 +163,21 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                                         </>} />
                                 </RankingPreview>;
                             })}
+                            {age && <RankingPreview team={team} snapshot={{ ...rankings, position: age.position }}
+                                divisionLevel={age.divisionLevel} metric="founded_date" ranking={foundingRanking}>
+                                <Chip color="success" icon={<TableChartOutlinedIcon />} sx={rankingPreviewChipSx}
+                                    label={<RankingsLink leagueId={team.leagueId()} divisionLevel={age.divisionLevel}
+                                        ranking={foundingRanking} snapshot={{ ...rankings, position: age.position }}
+                                        text={age.divisionLevel === undefined
+                                            ? t('team_header.older_than', {
+                                                percent: numberFormat.format(age.olderThanPercent), country: team.leagueName(),
+                                            })
+                                            : t('team_header.older_than_division', {
+                                                percent: numberFormat.format(age.olderThanPercent), division: toRoman(age.divisionLevel),
+                                            })}
+                                    />}
+                                />
+                            </RankingPreview>}
                         </Stack>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                             {t('team_header.strength_preview_hint')}
@@ -179,15 +196,6 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                         {header?.fanclubSize !== undefined && <Chip size="small" label={t('team_header.fanclub', {
                             size: numberFormat.format(header.fanclubSize),
                         })} />}
-                        {rankings?.founding && <Chip size="small" label={<RankingsLink
-                            leagueId={team.leagueId()}
-                            ranking={RankingParametersProvider.FOUNDED_DATE()}
-                            snapshot={{ ...rankings, position: rankings.founding.position }}
-                            text={t('team_header.older_than', {
-                                percent: numberFormat.format(rankings.founding.olderThanPercent),
-                                country: team.leagueName(),
-                            })}
-                        />} />}
                     </Stack>
                 </Stack>;
             }}

@@ -64,6 +64,7 @@
     "team_header.unbeaten": "Матчей подряд без поражений: {{matches}}",
     "team_header.fanclub": "Фан-клуб: {{size}}",
     "team_header.older_than": "Старше {{percent}}% клубов: {{country}}",
+    "team_header.older_than_division": "Старше {{percent}}% клубов дивизиона {{division}}",
     "menu.statistics": "Статистика",
     "menu.best_teams": "Рейтинги команд",
     "menu.best_league_units": "Рейтинг лиг",

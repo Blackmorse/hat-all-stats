@@ -64,6 +64,7 @@
   "team_header.unbeaten": "Yenilgisiz seri: {{matches}}",
   "team_header.fanclub": "Taraftar kulübü: {{size}}",
   "team_header.older_than": "{{country}} kulüplerinin %{{percent}}'inden daha eski",
+  "team_header.older_than_division": "{{division}}. ligdeki kulüplerin %{{percent}}'inden daha eski",
   "menu.statistics": "İstatistikler",
   "menu.best_teams": "Takım sıralaması",
   "menu.best_league_units": "Lig sıralaması",

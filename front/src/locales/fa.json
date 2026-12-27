@@ -64,6 +64,7 @@
     "team_header.unbeaten": "بازی‌های پیاپی بدون شکست: {{matches}}",
     "team_header.fanclub": "باشگاه هواداران: {{size}}",
     "team_header.older_than": "قدیمی‌تر از {{percent}}٪ باشگاه‌های {{country}}",
+    "team_header.older_than_division": "قدیمی‌تر از {{percent}}٪ باشگاه‌های دستهٔ {{division}}",
     "menu.statistics": "آمار",
     "menu.best_teams": "رتبه‌بندی تیم‌ها",
     "menu.best_league_units": "رتبه‌بندی لیگ‌ها",

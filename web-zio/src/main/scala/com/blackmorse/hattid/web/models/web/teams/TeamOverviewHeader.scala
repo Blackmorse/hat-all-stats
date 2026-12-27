@@ -23,7 +23,8 @@ case class TeamHeaderRankings(
   divisionHatstatsPercent: Option[Int],
   seriesHighlight: Option[SeriesRankingHighlight],
   founding: Option[FoundingHighlight],
-  strengths: Seq[TeamStrengthRanking]
+  strengths: Seq[TeamStrengthRanking],
+  ageHighlight: Option[FoundingHighlight]
 )
 
 object TeamHeaderRankings {
@@ -48,7 +49,7 @@ object SeriesRankingHighlight {
   implicit val jsonEncoder: JsonEncoder[SeriesRankingHighlight] = DeriveJsonEncoder.gen[SeriesRankingHighlight]
 }
 
-case class FoundingHighlight(olderThanPercent: Int, position: Int)
+case class FoundingHighlight(olderThanPercent: Int, position: Int, divisionLevel: Option[Int])
 
 object FoundingHighlight {
   implicit val jsonEncoder: JsonEncoder[FoundingHighlight] = DeriveJsonEncoder.gen[FoundingHighlight]

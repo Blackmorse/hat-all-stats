@@ -2,7 +2,7 @@ import { Box, CircularProgress, Table, TableBody, TableCell, TableContainer, Tab
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type RankingParameters from '../../common/ranking/RankingParameters';
-import { getTeamPowerRatings, getTeamRatings } from '../../rest/Client';
+import { getOldestTeams, getTeamPowerRatings, getTeamRatings } from '../../rest/Client';
 import { getTeamHatstats, getTeamSalaryTSI } from '../../rest/clients/TeamStatsClient';
 import type DivisionLevelRequest from '../../rest/models/request/DivisionLevelRequest';
 import type LeagueRequest from '../../rest/models/request/LeagueRequest';
@@ -14,6 +14,8 @@ import type TeamSortingKey from '../../rest/models/team/TeamSortingKey';
 import type TeamLevelDataProps from '../TeamLevelDataProps';
 
 const pageSize = 16;
+
+export type PreviewMetric = StrengthMetric | 'founded_date';
 
 interface PreviewRow {
     teamSortingKey: TeamSortingKey;
@@ -31,7 +33,7 @@ const matchRatingValues = {
 function loadRankingPage(
     scope: LeagueRequest | DivisionLevelRequest,
     parameters: StatisticsParameters,
-    metric: StrengthMetric,
+    metric: PreviewMetric,
     receive: (rows: PreviewRow[]) => void,
 ) {
     const readValue = <T extends { teamSortingKey: TeamSortingKey }>(value: (row: T) => number) =>
@@ -42,6 +44,7 @@ function loadRankingPage(
         case 'tsi': return getTeamSalaryTSI(scope, parameters, false, false, readValue(row => row.tsi));
         case 'rating': return getTeamRatings(scope, parameters, readValue(row => row.rating));
         case 'power_rating': return getTeamPowerRatings(scope, parameters, readValue(row => row.powerRating));
+        case 'founded_date': return getOldestTeams(scope, parameters, readValue(row => new Date(row.foundedDate).getTime()));
         default: return getTeamHatstats(scope, parameters, readValue(matchRatingValues[metric]));
     }
 }
@@ -50,7 +53,7 @@ export default function TeamRankingPreview({ team, snapshot: { season, round, po
     team: TeamLevelDataProps;
     snapshot: RoundPosition;
     divisionLevel?: number;
-    metric: StrengthMetric;
+    metric: PreviewMetric;
     ranking: RankingParameters;
 }) {
     const { t } = useTranslation();

@@ -7,11 +7,11 @@ import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest
 import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest.DBIO
 import sqlbuilder.{Select, SqlBuilder}
 
-object CountryFoundingCountsRequest extends ClickhouseRequest[(Long, Long)] {
+object FoundingCountsRequest extends ClickhouseRequest[(Long, Long)] {
   override val rowParser: RowParser[(Long, Long)] =
     (get[Long]("team_count") ~ get[Long]("younger_count")).map(anorm.SqlParser.flatten)
 
-  def builder(leagueId: Int, season: Int, round: Int, foundedEpochDay: Long): SqlBuilder = {
+  def builder(leagueId: Int, season: Int, round: Int, foundedEpochDay: Long, divisionLevel: Option[Int]): SqlBuilder = {
     import SqlBuilder.implicits.*
 
     Select(
@@ -23,10 +23,11 @@ object CountryFoundingCountsRequest extends ClickhouseRequest[(Long, Long)] {
       .leagueId(leagueId)
       .season(season)
       .round(round)
+      .divisionLevel(divisionLevel)
   }
 
-  def execute(leagueId: Int, season: Int, round: Int, foundedEpochDay: Long): DBIO[Option[(Long, Long)]] =
+  def execute(leagueId: Int, season: Int, round: Int, foundedEpochDay: Long, divisionLevel: Option[Int]): DBIO[Option[(Long, Long)]] =
     wrapErrorsOpt {
-      RestClickhouseDAO.executeSingleOptZIO(builder(leagueId, season, round, foundedEpochDay).sqlWithParameters().build, rowParser)
+      RestClickhouseDAO.executeSingleOptZIO(builder(leagueId, season, round, foundedEpochDay, divisionLevel).sqlWithParameters().build, rowParser)
     }
 }

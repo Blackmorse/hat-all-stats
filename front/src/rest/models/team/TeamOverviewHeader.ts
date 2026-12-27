@@ -26,9 +26,10 @@ interface TeamHeaderRankings {
     round: number;
     previousCountryHatstats?: RoundPosition;
     strengths?: TeamStrengthRanking[];
-    founding?: {
+    ageHighlight?: {
         olderThanPercent: number;
         position: number;
+        divisionLevel?: number;
     };
 }
 

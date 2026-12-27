@@ -64,6 +64,7 @@
     "team_header.unbeaten": "Partite consecutive senza sconfitte: {{matches}}",
     "team_header.fanclub": "Fan club: {{size}}",
     "team_header.older_than": "Più antico del {{percent}}% dei club in {{country}}",
+    "team_header.older_than_division": "Più antico del {{percent}}% dei club nella divisione {{division}}",
     "menu.statistics": "Statistiche",
     "menu.best_teams": "Valutazioni Squadre",
     "menu.best_league_units": "Valutazioni Leghe",

@@ -64,6 +64,7 @@
     "team_header.unbeaten": "Unbeaten streak: {{matches}}",
     "team_header.fanclub": "Fan club: {{size}}",
     "team_header.older_than": "Older than {{percent}}% of clubs in {{country}}",
+    "team_header.older_than_division": "Older than {{percent}}% of clubs in division {{division}}",
     "menu.statistics": "Statistics",
     "menu.best_teams": "Team ratings",
     "menu.best_league_units": "League ratings",

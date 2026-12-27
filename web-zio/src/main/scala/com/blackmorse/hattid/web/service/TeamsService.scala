@@ -7,7 +7,7 @@ import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeT
 import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPlayerSnapshotsRequest
 import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
 import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate}
-import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
+import com.blackmorse.hattid.web.databases.requests.teamdetails.{FoundingCountsRequest, TeamsCreatedSameTimeRequest}
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest, TeamStrengthCounts, TeamStrengthCountsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
 import com.blackmorse.hattid.web.models.web.{HattidError, NotFoundError, TeamComparison}
@@ -236,7 +236,8 @@ class TeamsService{
           seriesHighlight <- SeriesTeamRatingsRequest
             .execute(current.season, leagueId, division, team.leagueLevelUnit.leagueLevelUnitId, current.round)
             .map(ratings => bestSeriesRanking(team.teamId, ratings))
-          (founding, counts) <- foundingHighlight(team, current)
+          (countryAge, divisionAge, counts) <- foundingHighlight(team, current, None)
+            .zipPar(ZIO.foreach(snapshotDivision)(row => foundingHighlight(team, row, Some(row.divisionLevel))).map(_.flatten))
             .zipPar(TeamStrengthCountsRequest.execute(leagueId, current.season, current.round))
         } yield TeamHeaderRankings(
           season = current.season,
@@ -247,8 +248,12 @@ class TeamsService{
           divisionHatstatsPosition = divisionPosition,
           divisionHatstatsPercent = divisionPercent,
           seriesHighlight = seriesHighlight,
-          founding = founding,
-          strengths = bestStrengthRankings(current, snapshotDivision, counts)
+          founding = countryAge.map(_._2),
+          strengths = bestStrengthRankings(current, snapshotDivision, counts),
+          ageHighlight = (countryAge.toList ++ divisionAge)
+            .filter(_._1 > 65)
+            .maxByOption(_._1)
+            .map(_._2)
         )
       }
     } yield result
@@ -307,16 +312,18 @@ class TeamsService{
       SeriesRankingHighlight(best, positions.collect { case (name, position) if position == best => name })
     }
 
-  private def foundingHighlight(team: Team, ranking: TeamRankings): ZIO[ClickhousePool, HattidError, Option[FoundingHighlight]] = {
+  private def foundingHighlight(team: Team, ranking: TeamRankings,
+                                divisionLevel: Option[Int]): ZIO[ClickhousePool, HattidError, Option[(Double, FoundingHighlight)]] = {
     val founded = new java.sql.Date(ranking.founded.getTime).toLocalDate
     val currentFounded = team.foundedDate.toInstant.atZone(ZoneId.of("CET")).toLocalDate
     if (founded != currentFounded || founded.toEpochDay <= 0) ZIO.none
-    else CountryFoundingCountsRequest
-      .execute(team.league.leagueId, ranking.season, ranking.round, founded.toEpochDay)
+    else FoundingCountsRequest
+      .execute(team.league.leagueId, ranking.season, ranking.round, founded.toEpochDay, divisionLevel)
       .map(_.collect {
         // The stored rank breaks same-day ties by team ID. Only count strictly younger clubs.
         case (total, younger) if total > 1 && ranking.foundedPosition < total - younger =>
-          FoundingHighlight((100 * younger / (total - 1)).toInt, ranking.foundedPosition + 1)
+          val percent = 100.0 * younger / (total - 1)
+          percent -> FoundingHighlight(percent.toInt, ranking.foundedPosition + 1, divisionLevel)
       })
   }
 

@@ -64,6 +64,7 @@
     "team_header.unbeaten": "Utakmice zaredom bez poraza: {{matches}}",
     "team_header.fanclub": "Klub navijača: {{size}}",
     "team_header.older_than": "Stariji od {{percent}}% klubova · {{country}}",
+    "team_header.older_than_division": "Stariji od {{percent}}% klubova u diviziji {{division}}",
     "menu.statistics": "Statistika",
     "menu.best_teams": "Klupski poredak",
     "menu.best_league_units": "Ligaške usporedbe",
