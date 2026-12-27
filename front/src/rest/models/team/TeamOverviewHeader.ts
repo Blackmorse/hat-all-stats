@@ -12,18 +12,20 @@ export interface RoundPosition {
     position: number;
 }
 
+export type StrengthMetric = 'hatstats' | 'attack' | 'defense' | 'midfield' | 'loddar_stats' | 'rating' | 'tsi' | 'power_rating';
+
+export interface TeamStrengthRanking {
+    metric: StrengthMetric;
+    position: number;
+    percent: number;
+    divisionLevel?: number;
+}
+
 interface TeamHeaderRankings {
     season: number;
     round: number;
-    countryHatstatsPosition: number;
-    countryHatstatsPercent?: number;
     previousCountryHatstats?: RoundPosition;
-    divisionHatstatsPosition?: number;
-    divisionHatstatsPercent?: number;
-    seriesHighlight?: {
-        position: number;
-        metrics: ('hatstats' | 'midfield' | 'defense' | 'attack')[];
-    };
+    strengths?: TeamStrengthRanking[];
     founding?: {
         olderThanPercent: number;
         position: number;

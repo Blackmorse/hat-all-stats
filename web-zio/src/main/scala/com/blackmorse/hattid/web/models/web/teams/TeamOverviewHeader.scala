@@ -22,11 +22,18 @@ case class TeamHeaderRankings(
   divisionHatstatsPosition: Option[Int],
   divisionHatstatsPercent: Option[Int],
   seriesHighlight: Option[SeriesRankingHighlight],
-  founding: Option[FoundingHighlight]
+  founding: Option[FoundingHighlight],
+  strengths: Seq[TeamStrengthRanking]
 )
 
 object TeamHeaderRankings {
   implicit val jsonEncoder: JsonEncoder[TeamHeaderRankings] = DeriveJsonEncoder.gen[TeamHeaderRankings]
+}
+
+case class TeamStrengthRanking(metric: String, position: Int, percent: Int, divisionLevel: Option[Int])
+
+object TeamStrengthRanking {
+  implicit val jsonEncoder: JsonEncoder[TeamStrengthRanking] = DeriveJsonEncoder.gen[TeamStrengthRanking]
 }
 
 case class RoundPosition(season: Int, round: Int, position: Int)

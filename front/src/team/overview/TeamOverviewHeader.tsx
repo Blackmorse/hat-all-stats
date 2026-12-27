@@ -4,20 +4,32 @@ import type { ReactElement } from 'react';
 import { Card } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
 import Mappings from '../../common/enums/Mappings';
+import { toRoman } from '../../common/Utils';
 import DivisionLevelLink from '../../common/links/DivisionLevelLink';
 import LeagueLink from '../../common/links/LeagueLink';
 import type RankingParameters from '../../common/ranking/RankingParameters';
 import RankingParametersProvider from '../../common/ranking/RankingParametersProvider';
 import ExecutableComponent from '../../common/sections/HookExecutableComponent';
 import { getTeamOverviewHeader } from '../../rest/clients/TeamStatsClient';
-import { type default as HeaderData, type RoundPosition, type TeamFormMatch } from '../../rest/models/team/TeamOverviewHeader';
+import { type default as HeaderData, type RoundPosition, type StrengthMetric, type TeamFormMatch } from '../../rest/models/team/TeamOverviewHeader';
 import { StatsTypeEnum } from '../../rest/models/StatisticsParameters';
 import TeamLevelDataProps from '../TeamLevelDataProps';
-import TeamHatstatsPreview from './TeamHatstatsPreview';
+import TeamRankingPreview from './TeamRankingPreview';
 
 const rankingPreviewChipSx = {
     cursor: 'help',
     '&:hover, &:focus-within': { boxShadow: 'inset 0 0 0 1px currentColor' },
+};
+
+const strengthRankings: Record<StrengthMetric, () => RankingParameters> = {
+    hatstats: RankingParametersProvider.HATSTATS,
+    attack: RankingParametersProvider.ATTACK,
+    defense: RankingParametersProvider.DEFENSE,
+    midfield: RankingParametersProvider.MIDFIELD,
+    loddar_stats: RankingParametersProvider.LODDAR_STATS,
+    rating: RankingParametersProvider.RATING,
+    tsi: RankingParametersProvider.TSI,
+    power_rating: RankingParametersProvider.POWER_RATINGS,
 };
 
 function FormResult({ match }: { match: TeamFormMatch }) {
@@ -67,10 +79,12 @@ function RankingsLink({ leagueId, divisionLevel, ranking, snapshot, text }: {
         : <DivisionLevelLink leagueId={leagueId} divisionLevel={divisionLevel} {...link} />;
 }
 
-function RankingPreview({ team, snapshot, divisionLevel, children }: {
+function RankingPreview({ team, snapshot, divisionLevel, metric, ranking, children }: {
     team: TeamLevelDataProps;
     snapshot: RoundPosition;
     divisionLevel?: number;
+    metric: StrengthMetric;
+    ranking: RankingParameters;
     children: ReactElement;
 }) {
     return <Tooltip
@@ -82,25 +96,16 @@ function RankingPreview({ team, snapshot, divisionLevel, children }: {
             bgcolor: 'background.paper', color: 'text.primary', boxShadow: 6,
             border: 1, borderColor: 'divider',
         } } }}
-        title={<TeamHatstatsPreview
+        title={<TeamRankingPreview
             key={`${team.teamId()}-${divisionLevel}-${snapshot.season}-${snapshot.round}-${snapshot.position}`}
-            team={team} snapshot={snapshot} divisionLevel={divisionLevel}
+            team={team} snapshot={snapshot} divisionLevel={divisionLevel} metric={metric} ranking={ranking}
         />}
     >{children}</Tooltip>;
 }
 
 export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps }) {
     const { t, i18n } = useTranslation();
-    const locale = i18n.resolvedLanguage;
-    const numberFormat = new Intl.NumberFormat(locale);
-    const metricList = new Intl.ListFormat(locale, { type: 'unit' });
-    const hatstats = RankingParametersProvider.HATSTATS();
-    const rankText = (position: number, percent?: number) => {
-        const rank = `#${numberFormat.format(position)}`;
-        return percent === undefined ? rank : t('team_header.rank_percentile', {
-            rank, percent: numberFormat.format(percent),
-        });
-    };
+    const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage);
 
     const content = (
         <ExecutableComponent<number, HeaderData, HeaderData | undefined>
@@ -110,13 +115,9 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
             responseToState={header => header}
             content={({ currentState: header }) => {
                 const rankings = header?.rankings;
-                const previous = rankings?.previousCountryHatstats;
-                const change = rankings && previous ? previous.position - rankings.countryHatstatsPosition : 0;
-                const countryRank = rankings && { ...rankings, position: rankings.countryHatstatsPosition };
-                const divisionRank = rankings?.divisionHatstatsPosition !== undefined
-                    ? { ...rankings, position: rankings.divisionHatstatsPosition } : undefined;
+                const strengths = rankings?.strengths ?? [];
                 return <Stack spacing={1.5}>
-                    {rankings && countryRank && <Box>
+                    {rankings && strengths.length > 0 && <Box>
                         <Typography variant="caption" color="text.secondary">
                             {t('team_header.snapshot', { season: rankings.season + team.seasonOffset(), round: rankings.round })}
                         </Typography>
@@ -127,46 +128,43 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                             '& .MuiChip-root': { height: 'auto', minHeight: 32, maxWidth: '100%' },
                             '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 },
                         }}>
-                            <RankingPreview team={team} snapshot={countryRank}>
-                                <Chip color="success" icon={<TableChartOutlinedIcon />} sx={rankingPreviewChipSx} label={<>
-                                    <Trans i18nKey="team_header.country_hatstats" values={{ country: team.leagueName() }}
-                                        components={{ rank: <RankingsLink
-                                            leagueId={team.leagueId()}
-                                            ranking={hatstats}
-                                            snapshot={countryRank}
-                                            text={rankText(countryRank.position, rankings.countryHatstatsPercent)}
-                                        /> }} />
-                                    {previous && change !== 0 && <> (<RankingsLink
-                                        leagueId={team.leagueId()}
-                                        ranking={hatstats}
-                                        snapshot={previous}
-                                        text={t(change > 0 ? 'team_header.rank_up' : 'team_header.rank_down', {
-                                            places: numberFormat.format(Math.abs(change)),
-                                        })}
-                                    />)</>}
-                                </>} />
-                            </RankingPreview>
-                            {divisionRank && <RankingPreview team={team} snapshot={divisionRank} divisionLevel={team.divisionLevel()}>
-                                <Chip variant="outlined" icon={<TableChartOutlinedIcon />} sx={rankingPreviewChipSx} label={<Trans
-                                    i18nKey="team_header.division_hatstats"
-                                    values={{ division: team.divisionLevelName() }}
-                                    components={{ rank: <RankingsLink
-                                        leagueId={team.leagueId()}
-                                        divisionLevel={team.divisionLevel()}
-                                        ranking={hatstats}
-                                        snapshot={divisionRank}
-                                        text={rankText(divisionRank.position, rankings.divisionHatstatsPercent)}
-                                    /> }}
-                                />} />
-                            </RankingPreview>}
-                            {rankings.seriesHighlight && <Chip variant="outlined" label={t('team_header.series_best', {
-                                position: numberFormat.format(rankings.seriesHighlight.position),
-                                metrics: metricList.format(rankings.seriesHighlight.metrics.map(metric => t(`table.${metric}`))),
-                                series: team.leagueUnitName(),
-                            })} />}
+                            {strengths.map(({ metric, position, percent, divisionLevel }, index) => {
+                                const ranking = strengthRankings[metric]();
+                                const snapshot = { season: rankings.season, round: rankings.round, position };
+                                const previous = metric === 'hatstats' && divisionLevel === undefined
+                                    ? rankings.previousCountryHatstats : undefined;
+                                const change = previous ? previous.position - position : 0;
+                                const rankText = t('team_header.rank_percentile', {
+                                    rank: `#${numberFormat.format(position)}`,
+                                    percent: numberFormat.format(percent),
+                                });
+                                return <RankingPreview key={metric} team={team} snapshot={snapshot}
+                                    divisionLevel={divisionLevel} metric={metric} ranking={ranking}>
+                                    <Chip color={index === 0 ? 'success' : 'default'}
+                                        variant={index === 0 ? 'filled' : 'outlined'} icon={<TableChartOutlinedIcon />}
+                                        sx={rankingPreviewChipSx} label={<>
+                                            <Trans
+                                                i18nKey={divisionLevel === undefined ? 'team_header.country_strength' : 'team_header.division_strength'}
+                                                values={{
+                                                    metric: ranking.title,
+                                                    country: team.leagueName(),
+                                                    division: divisionLevel === undefined ? undefined : toRoman(divisionLevel),
+                                                }}
+                                                components={{ rank: <RankingsLink leagueId={team.leagueId()} divisionLevel={divisionLevel}
+                                                    ranking={ranking} snapshot={snapshot} text={rankText} /> }}
+                                            />
+                                            {previous && change !== 0 && <> (<RankingsLink leagueId={team.leagueId()}
+                                                ranking={ranking} snapshot={previous}
+                                                text={t(change > 0 ? 'team_header.rank_up' : 'team_header.rank_down', {
+                                                    places: numberFormat.format(Math.abs(change)),
+                                                })}
+                                            />)</>}
+                                        </>} />
+                                </RankingPreview>;
+                            })}
                         </Stack>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                            {t('team_header.ranking_preview_hint')}
+                            {t('team_header.strength_preview_hint')}
                         </Typography>
                     </Box>}
                     {header && <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>

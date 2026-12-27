@@ -8,12 +8,12 @@ import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPla
 import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
 import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate}
 import com.blackmorse.hattid.web.databases.requests.teamdetails.{CountryFoundingCountsRequest, TeamsCreatedSameTimeRequest}
-import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest}
+import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest, TeamStrengthCounts, TeamStrengthCountsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
 import com.blackmorse.hattid.web.models.web.{HattidError, NotFoundError, TeamComparison}
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import com.blackmorse.hattid.web.models.web.teams.{HallOfFameEntry, HallOfFamePlayer, HallOfFamePlayerStatus}
-import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar}
+import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar, TeamStrengthRanking}
 import com.blackmorse.hattid.web.service.cache.DivisionStrengthCache
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.zios.CHPPServices
@@ -217,8 +217,9 @@ class TeamsService{
       countryRankings = snapshots.filter(_.rankType == "league_id").sortBy(r => (r.season, r.round)).reverse
       result <- ZIO.foreach(countryRankings.headOption) { current =>
         val previous = countryRankings.find(r => r.season != current.season || r.round != current.round)
-        val divisionRanking = snapshots.find(r =>
-          r.rankType == "division_level" && r.season == current.season && r.round == current.round && r.divisionLevel == division)
+        val snapshotDivision = snapshots.find(r =>
+          r.rankType == "division_level" && r.season == current.season && r.round == current.round && r.divisionLevel == current.divisionLevel)
+        val divisionRanking = snapshotDivision.filter(_.divisionLevel == division)
         val countryPosition = current.hatstatsPosition + 1
         val divisionPosition = divisionRanking.map(_.hatstatsPosition + 1)
 
@@ -235,7 +236,8 @@ class TeamsService{
           seriesHighlight <- SeriesTeamRatingsRequest
             .execute(current.season, leagueId, division, team.leagueLevelUnit.leagueLevelUnitId, current.round)
             .map(ratings => bestSeriesRanking(team.teamId, ratings))
-          founding <- foundingHighlight(team, current)
+          (founding, counts) <- foundingHighlight(team, current)
+            .zipPar(TeamStrengthCountsRequest.execute(leagueId, current.season, current.round))
         } yield TeamHeaderRankings(
           season = current.season,
           round = current.round,
@@ -245,10 +247,44 @@ class TeamsService{
           divisionHatstatsPosition = divisionPosition,
           divisionHatstatsPercent = divisionPercent,
           seriesHighlight = seriesHighlight,
-          founding = founding
+          founding = founding,
+          strengths = bestStrengthRankings(current, snapshotDivision, counts)
         )
       }
     } yield result
+  }
+
+  private def bestStrengthRankings(country: TeamRankings, division: Option[TeamRankings],
+                                   counts: List[TeamStrengthCounts]): Seq[TeamStrengthRanking] = {
+    val countsByDivision = counts.map(count => count.divisionLevel -> count).toMap
+    val scopes = Seq(None -> country) ++ division.map(row => Some(row.divisionLevel) -> row)
+
+    val candidates = scopes.flatMap { case (divisionLevel, row) =>
+      countsByDivision.get(divisionLevel.getOrElse(0)).toSeq.flatMap { count =>
+        // Unmatched joins leave both the value and position at zero. Zero positions with a value are valid leaders.
+        val metrics = Seq(
+          ("hatstats", row.hatstatsPosition, count.matchRatings, row.hatstats > 0),
+          ("attack", row.attackPosition, count.matchRatings, row.hatstats > 0),
+          ("defense", row.defensePosition, count.matchRatings, row.hatstats > 0),
+          ("midfield", row.midfieldPosition, count.matchRatings, row.hatstats > 0),
+          ("loddar_stats", row.loddarStatsPosition, count.matchRatings, row.hatstats > 0),
+          ("rating", row.ratingPosition, count.rating, row.rating > 0),
+          ("tsi", row.tsiPosition, count.tsi, row.tsi > 0),
+          ("power_rating", row.powerRatingPosition, count.powerRating, row.powerRating > 0)
+        )
+        metrics.collect {
+          case (metric, index, total, true) if total > 1 && index >= 0 && index < total =>
+            val percent = 100.0 * (index + 1) / total
+            percent -> TeamStrengthRanking(metric, index + 1, math.ceil(percent).toInt, divisionLevel)
+        }
+      }
+    }
+
+    candidates
+      .sortBy { case (percent, ranking) => (percent, ranking.divisionLevel.isDefined) }
+      .distinctBy(_._2.metric)
+      .take(5)
+      .map(_._2)
   }
 
   private def bestSeriesRanking(teamId: Long, ratings: List[SeriesTeamRatings]): Option[SeriesRankingHighlight] =

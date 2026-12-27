@@ -1,26 +1,63 @@
 import { Box, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { teamHatstatsColumns } from '../../common/tables/team/teamHatstatsColumns';
-import { getTeamHatstats } from '../../rest/clients/TeamStatsClient';
+import type RankingParameters from '../../common/ranking/RankingParameters';
+import { getTeamPowerRatings, getTeamRatings } from '../../rest/Client';
+import { getTeamHatstats, getTeamSalaryTSI } from '../../rest/clients/TeamStatsClient';
 import type DivisionLevelRequest from '../../rest/models/request/DivisionLevelRequest';
 import type LeagueRequest from '../../rest/models/request/LeagueRequest';
-import { SortingDirection, StatsTypeEnum } from '../../rest/models/StatisticsParameters';
+import type RestTableData from '../../rest/models/RestTableData';
+import { SortingDirection, StatsTypeEnum, type default as StatisticsParameters } from '../../rest/models/StatisticsParameters';
 import type TeamHatstats from '../../rest/models/team/TeamHatstats';
-import type { RoundPosition } from '../../rest/models/team/TeamOverviewHeader';
+import type { RoundPosition, StrengthMetric } from '../../rest/models/team/TeamOverviewHeader';
+import type TeamSortingKey from '../../rest/models/team/TeamSortingKey';
 import type TeamLevelDataProps from '../TeamLevelDataProps';
 
 const pageSize = 16;
 
-export default function TeamHatstatsPreview({ team, snapshot: { season, round, position }, divisionLevel }: {
+interface PreviewRow {
+    teamSortingKey: TeamSortingKey;
+    value: number;
+}
+
+const matchRatingValues = {
+    hatstats: (row: TeamHatstats) => row.hatStats,
+    attack: (row: TeamHatstats) => row.attack,
+    defense: (row: TeamHatstats) => row.defense,
+    midfield: (row: TeamHatstats) => row.midfield * 3,
+    loddar_stats: (row: TeamHatstats) => row.loddarStats,
+};
+
+function loadRankingPage(
+    scope: LeagueRequest | DivisionLevelRequest,
+    parameters: StatisticsParameters,
+    metric: StrengthMetric,
+    receive: (rows: PreviewRow[]) => void,
+) {
+    const readValue = <T extends { teamSortingKey: TeamSortingKey }>(value: (row: T) => number) =>
+        (_status: unknown, data?: RestTableData<T>) =>
+            receive(data?.entities.map(row => ({ teamSortingKey: row.teamSortingKey, value: value(row) })) ?? []);
+
+    switch (metric) {
+        case 'tsi': return getTeamSalaryTSI(scope, parameters, false, false, readValue(row => row.tsi));
+        case 'rating': return getTeamRatings(scope, parameters, readValue(row => row.rating));
+        case 'power_rating': return getTeamPowerRatings(scope, parameters, readValue(row => row.powerRating));
+        default: return getTeamHatstats(scope, parameters, readValue(matchRatingValues[metric]));
+    }
+}
+
+export default function TeamRankingPreview({ team, snapshot: { season, round, position }, divisionLevel, metric, ranking }: {
     team: TeamLevelDataProps;
     snapshot: RoundPosition;
     divisionLevel?: number;
+    metric: StrengthMetric;
+    ranking: RankingParameters;
 }) {
     const { t } = useTranslation();
     const leagueId = team.leagueId();
     const page = Math.floor((position - 1) / pageSize);
-    const [result, setResult] = useState<{ rows: TeamHatstats[]; offset: number } | null>();
+    const [result, setResult] = useState<{ rows: PreviewRow[]; offset: number } | null>();
+    const sortingField = ranking.sortingField;
 
     useEffect(() => {
         let active = true;
@@ -29,33 +66,31 @@ export default function TeamHatstatsPreview({ team, snapshot: { season, round, p
             : { type: 'DivisionLevelRequest', leagueId, divisionLevel };
         const parameters = {
             page, pageSize, season,
-            sortingField: 'hatstats',
+            sortingField,
             sortingDirection: SortingDirection.DESC,
             statsType: { statType: StatsTypeEnum.ROUND, roundNumber: round },
         };
-        getTeamHatstats(scope, parameters, (_status, data) => {
+        loadRankingPage(scope, parameters, metric, rows => {
             if (!active) return;
-            if (!data?.entities.length) {
+            if (!rows.length) {
                 setResult(null);
                 return;
             }
-            const rows = data.entities;
             const offset = page * pageSize;
             if (rows.length === pageSize || page === 0) {
                 setResult({ rows, offset });
                 return;
             }
             // Fill a short last page with the immediately preceding ranks.
-            getTeamHatstats(scope, { ...parameters, page: page - 1 }, (_previousStatus, previous) => {
+            loadRankingPage(scope, { ...parameters, page: page - 1 }, metric, previous => {
                 if (!active) return;
-                const preceding = previous?.entities.slice(-(pageSize - rows.length)) ?? [];
+                const preceding = previous.slice(-(pageSize - rows.length));
                 setResult({ rows: [...preceding, ...rows], offset: offset - preceding.length });
             });
         });
         return () => { active = false; };
-    }, [divisionLevel, leagueId, page, round, season]);
+    }, [divisionLevel, leagueId, metric, page, round, season, sortingField]);
 
-    const columns = teamHatstatsColumns(t);
     return <Box>
         <Typography component="div" variant="caption" sx={{ px: 1, py: 0.5, fontWeight: 600 }}>
             {t('team_header.snapshot', { season: season + team.seasonOffset(), round })}
@@ -72,9 +107,7 @@ export default function TeamHatstatsPreview({ team, snapshot: { season, round, p
                             <TableCell align="right">{t('table.position_abbr')}</TableCell>
                             <TableCell>{t('table.team')}</TableCell>
                             <TableCell>{t('table.league')}</TableCell>
-                            {columns.map(({ columnHeader }) => <TableCell key={columnHeader.sortingField} align="right">
-                                {columnHeader.title}
-                            </TableCell>)}
+                            <TableCell align="right">{ranking.title}</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -83,9 +116,7 @@ export default function TeamHatstatsPreview({ team, snapshot: { season, round, p
                             <TableCell align="right">{result.offset + index + 1}</TableCell>
                             <TableCell component="th" scope="row">{row.teamSortingKey.teamName}</TableCell>
                             <TableCell>{row.teamSortingKey.leagueUnitName}</TableCell>
-                            {columns.map(({ columnHeader, columnValue }) => <TableCell key={columnHeader.sortingField} align="right">
-                                {columnValue.provider(row, index)}
-                            </TableCell>)}
+                            <TableCell align="right">{ranking.formatter(row.value)}</TableCell>
                         </TableRow>)}
                     </TableBody>
                 </Table>
