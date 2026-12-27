@@ -128,7 +128,7 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                             '& .MuiChip-root': { height: 'auto', minHeight: 32, maxWidth: '100%' },
                             '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 },
                         }}>
-                            {strengths.map(({ metric, position, percent, divisionLevel }, index) => {
+                            {strengths.map(({ metric, position, percent, divisionLevel }) => {
                                 const ranking = strengthRankings[metric]();
                                 const snapshot = { season: rankings.season, round: rankings.round, position };
                                 const previous = metric === 'hatstats' && divisionLevel === undefined
@@ -140,8 +140,7 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                                 });
                                 return <RankingPreview key={metric} team={team} snapshot={snapshot}
                                     divisionLevel={divisionLevel} metric={metric} ranking={ranking}>
-                                    <Chip color={index === 0 ? 'success' : 'default'}
-                                        variant={index === 0 ? 'filled' : 'outlined'} icon={<TableChartOutlinedIcon />}
+                                    <Chip color="success" icon={<TableChartOutlinedIcon />}
                                         sx={rankingPreviewChipSx} label={<>
                                             <Trans
                                                 i18nKey={divisionLevel === undefined ? 'team_header.country_strength' : 'team_header.division_strength'}
