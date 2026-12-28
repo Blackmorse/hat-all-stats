@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "Side menu",
+    "menu.close_sidebar": "Close side menu",
+    "menu.browse_site": "Browse site",
     "menu.club_history": "Club Legends",
     "club_best_matches.title": "Memorable matches",
     "club_best_matches.bestMatch.title": "Best match",

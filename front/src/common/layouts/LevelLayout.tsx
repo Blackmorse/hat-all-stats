@@ -54,7 +54,6 @@ const LevelLayout = <LevelProps extends LevelDataProps>(props: Props<LevelProps>
 
     if (responseState.loadingEnum === LoadingEnum.BOT) {
         return <Layout 
-          leftMenu={<></>}
           content={<Bot />}
           topMenu={props.topMenu(levelProps)}
         />

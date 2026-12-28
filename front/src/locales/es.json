@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "Menú lateral",
+    "menu.close_sidebar": "Cerrar menú lateral",
+    "menu.browse_site": "Navegar por el sitio",
     "menu.club_history": "Leyendas del club",
     "club_best_matches.title": "Partidos memorables",
     "club_best_matches.bestMatch.title": "Mejor partido",

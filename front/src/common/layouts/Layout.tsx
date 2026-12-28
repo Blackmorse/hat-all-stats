@@ -1,72 +1,48 @@
-import { type JSX, useState, useEffect, Fragment } from 'react'
+import { type JSX, useState, useEffect, Fragment, useId } from 'react'
 import { YMInitializer } from 'react-yandex-metrika';
-import {  Col, Container, Row } from 'react-bootstrap'
+import { Container } from 'react-bootstrap'
+import { AppBar, Box, Drawer, IconButton, useMediaQuery, useTheme } from '@mui/material'
+import MenuIcon from '@mui/icons-material/Menu'
+import CloseIcon from '@mui/icons-material/Close'
 import { Link } from 'react-router-dom';
 import CountryImage from '../elements/CountryImage';
 import SupportHattid from '../widgets/SupportHattid';
 import './Layout.css'
 import {useTranslation} from 'react-i18next';
-import { isMobile } from 'react-device-detect'
 import Cookies from 'js-cookie';
 
 interface Props {
     content: JSX.Element,
-    leftMenu: JSX.Element
+    leftMenu?: JSX.Element
     topMenu: JSX.Element
 }
 
 const Layout = (props: Props) => {
-    const i18n = useTranslation().i18n
-    const [ collapsed, setCollapsed ] = useState(isMobile)
+    const { t, i18n } = useTranslation()
+    const theme = useTheme()
+    const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
+    const [ desktopMenuOpen, setDesktopMenuOpen ] = useState(true)
+    const [ mobileMenuOpen, setMobileMenuOpen ] = useState(false)
+    const sideMenuId = useId()
+    const sideMenuOpen = isDesktop ? desktopMenuOpen : mobileMenuOpen
+    const sideMenuLabel = t('menu.sidebar')
+    const direction = i18n.language === 'fa' ? 'rtl' : 'ltr'
+    const closeMobileMenu = () => setMobileMenuOpen(false)
+
+    useEffect(() => {
+        if (isDesktop) setMobileMenuOpen(false)
+    }, [isDesktop])
 
     useEffect(() => {
         if(Cookies.get('hattid_language')) {
             i18n.changeLanguage(Cookies.get('hattid_language') || 'en')
         }
-    }, [])
+    }, [i18n])
 
     function changeLanguage(lang: string) {
         Cookies.set('hattid_language', lang, { sameSite: "Lax", expires: 180})
         i18n.changeLanguage(lang)
     }
-
-    let leftMenu: JSX.Element
-    if (collapsed) {
-        leftMenu = <div style={{height: '60px'}}></div>
-    } else {
-        leftMenu = props.leftMenu
-    }
-    const arrow = (collapsed) ? <>&#9656;</> : <>&#9666;</>
-
-    const collapsibleLeftMenu =  <div className='mt-3 d-flex flex-row'>
-            <button 
-                className={'mb-3 shadow border-start border-top border-bottom bg-light text-center hide_left_menu p-0 collapse_button ' + ((collapsed) ? 'border-end rounded' : 'border-end-0 rounded-start')}
-                onClick={() => setCollapsed(!collapsed)}
-                style={{width: '15px'}}> {arrow}
-            </button>
-            <div style={{width: '100%'}}>
-                {leftMenu}
-            </div>
-            
-        </div>
-
-    const direction = (i18n.language === 'fa') ? 'rtl' : 'ltr'
-
-    const body = (!collapsed) ? <Container d-flex='true' dir={direction} fluid>
-        <Row>
-            <Col lg={3} md={4} xs={12} sm={12}>
-                {collapsibleLeftMenu}
-            </Col>
-            <Col lg={9} md={8} xs={12} sm={12}>
-                {props.content}
-            </Col>
-        </Row>
-    </Container>
-    :
-     <Container className='d-flex flex-row' fluid>
-         <div className='h-25'>{collapsibleLeftMenu}</div>
-         <div className='w-100'>{props.content}</div>
-     </Container>
 
      const metrika = (import.meta.env.MODE !== undefined && import.meta.env.MODE === 'DEV') ? <></> : <YMInitializer accounts={[67069579]} /> 
 
@@ -99,10 +75,73 @@ const Layout = (props: Props) => {
                             <Link to='#' onClick={() => changeLanguage("fa")} className='link'><CountryImage countryId={85} text='fa'/></Link>
                         </div>
                     </Container>
-                    {props.topMenu}
-                
+                    <AppBar position="static" sx={{ backgroundColor: '#0a720a' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', px: 1 }}>
+                            {props.leftMenu && <IconButton
+                                color="inherit"
+                                size="large"
+                                aria-label={sideMenuLabel}
+                                aria-expanded={sideMenuOpen}
+                                aria-controls={sideMenuId}
+                                aria-haspopup={isDesktop ? undefined : 'dialog'}
+                                onClick={() => isDesktop
+                                    ? setDesktopMenuOpen(open => !open)
+                                    : setMobileMenuOpen(open => !open)}
+                            >
+                                <MenuIcon />
+                            </IconButton>}
+                            <Box sx={{ flex: 1, minWidth: 0 }}>{props.topMenu}</Box>
+                        </Box>
+                    </AppBar>
                 </header>
-                 {body}
+                <Box dir={direction} sx={{
+                    display: 'grid',
+                    gridTemplateColumns: props.leftMenu && isDesktop && desktopMenuOpen
+                        ? { md: 'minmax(0, 1fr) minmax(0, 2fr)', lg: 'minmax(0, 1fr) minmax(0, 3fr)' }
+                        : 'minmax(0, 1fr)',
+                    gap: 3,
+                    px: 1.5,
+                }}>
+                    {props.leftMenu && (isDesktop
+                        ? <Box
+                            component="nav"
+                            id={sideMenuId}
+                            aria-label={sideMenuLabel}
+                            sx={{ display: desktopMenuOpen ? undefined : 'none', mt: 2 }}
+                        >
+                            {props.leftMenu}
+                        </Box>
+                        : <Drawer
+                            anchor={direction === 'rtl' ? 'right' : 'left'}
+                            open={mobileMenuOpen}
+                            onClose={closeMobileMenu}
+                            ModalProps={{ keepMounted: true }}
+                            slotProps={{
+                                paper: {
+                                    dir: direction,
+                                    id: sideMenuId,
+                                    'aria-label': sideMenuLabel,
+                                    sx: { width: 320, maxWidth: '85vw', px: 2 },
+                                },
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <IconButton size="large" aria-label={t('menu.close_sidebar')} onClick={closeMobileMenu}>
+                                    <CloseIcon />
+                                </IconButton>
+                            </Box>
+                            <Box component="nav" onClick={event => {
+                                if (event.target instanceof Element && event.target.closest('a[href]') &&
+                                    !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                                    closeMobileMenu()
+                                }
+                            }}>
+                                {props.leftMenu}
+                            </Box>
+                        </Drawer>
+                    )}
+                    <Box>{props.content}</Box>
+                </Box>
                  <footer className='container-fluid small-font text-muted d-flex'>
                     <span className='ms-auto me-2'>Powered by React, Scala Play & ClickHouse. <a className="aside_link" target="_tab" href="https://github.com/Blackmorse/hat-all-stats">GitHub</a></span>
                  </footer>  

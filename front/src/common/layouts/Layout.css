@@ -50,11 +50,3 @@
 .aside_link:hover {
     text-decoration: none;
 }
-
-.hide_left_menu:hover {
-    background-color: #9ca0ac42 !important;
-}
-
-.hide_left_menu:active {
-    background-color: #dcdde0 !important;
-}

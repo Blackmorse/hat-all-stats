@@ -11134,10 +11134,6 @@ textarea.form-control-lg {
   text-decoration: underline !important;
 }
 
-.collapse_button {
-  background: rgba(10, 114, 10, 0.1);
-}
-
 .logo:hover {
   background: #00981ec2;
   box-shadow: 3px 3px 3px 3px #00981ec2;
