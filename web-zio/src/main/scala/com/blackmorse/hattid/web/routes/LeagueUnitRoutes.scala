@@ -174,12 +174,11 @@ object LeagueUnitRoutes {
     for {
       chppService <- ZIO.service[ChppService]
       leagueDetails <- chppService.leagueDetails(leagueUnitId)
-      history <- historyInfo(leagueDetails, leagueUnitId, season).map(resultFunc)
-        .onError(_ => ZIO.succeed(fallbackResultFunc(leagueDetails)))
-    } yield history
+      history <- historyInfo(leagueDetails, leagueUnitId, season)
+    } yield history.fold(_ => fallbackResultFunc(leagueDetails), resultFunc)
   }
 
-  private def historyInfo[T](leagueDetails: LeagueDetails, leagueUnitId: Int, season: Int): ZIO[CHPPServices & LeagueInfoServiceZIO & LeagueUnitCalculatorService, HattidError, LeagueUnitTeamStatHistoryInfo] = {
+  private def historyInfo(leagueDetails: LeagueDetails, leagueUnitId: Int, season: Int): ZIO[CHPPServices & LeagueInfoServiceZIO & LeagueUnitCalculatorService, HattidError, Either[Unit, LeagueUnitTeamStatHistoryInfo]] = {
     val leagueId = leagueDetails.leagueId
     for {
       leagueUnitCalculatorService <- ZIO.service[LeagueUnitCalculatorService]
@@ -189,16 +188,13 @@ object LeagueUnitRoutes {
       leagueFixture               <- chppService.leagueFixtures(leagueUnitId, offsettedSeason)
       currentSeason               <- leagueInfoService.currentSeason(leagueId)
       round                       <- if (currentSeason == season) leagueInfoService.lastRound(leagueId, season) else ZIO.succeed(14)
-      leagueUnitTeamHistoryInfo   <- ZIO.fromEither(leagueUnitCalculatorService.calculateSafe(leagueFixture, Some(round),
-          /* doesn't matter what parameters are there */ "points", Desc))
-        .mapError(u => HattidInternalError("Unable to calculate league unit team history info"))
-    } yield leagueUnitTeamHistoryInfo
+    } yield leagueUnitCalculatorService.calculateSafe(leagueFixture, Some(round), "points", Desc)
   }
 
   private def lastRoundPositionsDiffFromLeagueDetails(leagueDetails: LeagueDetails): Seq[LeagueUnitTeamStatsWithPositionDiff] = {
     leagueDetails.teams.map { team =>
       LeagueUnitTeamStatsWithPositionDiff(
-        positionDiff = team.positionChange,
+        positionDiff = 0,
         leagueUnitTeamStat = LeagueUnitTeamStat(
           round = leagueDetails.currentMatchRound,
           position = team.position,
