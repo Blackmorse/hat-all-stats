@@ -1,6 +1,6 @@
 package com.blackmorse.hattid.web.databases.dao
 
-import anorm.{BatchSql, NamedParameter}
+import anorm.{BatchSql, NamedParameter, SQL}
 import com.blackmorse.hattid.web.models.clickhouse.OauthTokenCh
 import io.github.gaelrenoux.tranzactio.DbException
 import io.github.gaelrenoux.tranzactio.anorm.tzio
@@ -28,22 +28,15 @@ object InsertClickhouseDAO  {
     }
   }
 
-  def requestLogZio(request: String, params: Seq[(String, String)]): ZIO[ZPool[Nothing, Connection], DbException, Unit] = {
+  def requestLogZio(routeTemplate: String): ZIO[ZPool[Nothing, Connection], DbException, Unit] = {
     ZIO.scoped {
       for {
         pool       <- ZIO.service[ZPool[Nothing, Connection]]
         connection <- pool.get
         _ <- tzio { implicit conn =>
-          val keys = params.map(_._1).map(v => s"'$v'").mkString("[", ",", "]")
-          val values = params.map(_._2).map(v => s"'$v'").mkString("[", ",", "]")
-
-          val sql = BatchSql("insert into hattrick.request_log_buffer values ({time}, {request}, {keys}, {values})",
-            Seq[NamedParameter]("time" -> java.time.LocalDateTime.now(),
-              "request" -> request,
-              "keys" -> keys,
-              "values" -> values))
-
-          sql.execute()
+          SQL("INSERT INTO hattrick.request_log_buffer (event_time, url, keys, values) VALUES (now(), {url}, [], [])")
+            .on("url" -> routeTemplate)
+            .execute()
         }.provide(ZLayer.succeed(connection))
       } yield ()
     }
