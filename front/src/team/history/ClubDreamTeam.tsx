@@ -31,6 +31,7 @@ export default function ClubDreamTeam({ teamId }: { teamId: number }) {
 
                     return <DreamTeamLineup
                         players={players}
+                        hideClubInfo
                         uniquePlayers
                         playerStat={category === 'performers' ? undefined
                             : player => t(countKey, { value: numberFormat.format(player.value) })}
