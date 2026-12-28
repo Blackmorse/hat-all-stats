@@ -6,7 +6,7 @@ import zio.test.*
 
 object ClubDreamTeamRequestSpec extends ZIOSpecDefault:
   def spec = suite("ClubDreamTeamRequest")(
-    test("ranks candidates by club-wide totals or positional peak rating, keeping nine per position and category") {
+    test("ranks nine candidates per position and category using peak rating to break ties") {
       val sql = ClubDreamTeamRequest.builder(2459855).sqlWithParameters().sql
       val role = ClickhouseRequest.roleIdCase("role_id")
 
@@ -22,17 +22,14 @@ object ClubDreamTeamRequestSpec extends ZIOSpecDefault:
            |    ('legends', appearances)
            |  ]) as ranking, ranking.1 as category, ranking.2 as value
            |FROM (
-           |  SELECT player_id, $role as role,
-           |    uniqExactMerge(uniqExactState(match_id)) OVER (PARTITION BY player_id) as appearances,
-           |    sum(sum(goals)) OVER (PARTITION BY player_id) as goals_scored,
+           |  SELECT player_id, $role as role, uniqExact(match_id) as appearances, sum(goals) as goals_scored,
            |    argMax((rating, rating_end_of_match, first_name, last_name, nationality, team_id,
            |      team_name, league_id, league_unit_id, league_unit_name, round),
            |      (rating, rating_end_of_match, time, match_id)) as best_match
            |  FROM hattrick.player_stats
-           |  WHERE ((team_id = {nested_req_team_id_0}) AND (played_minutes > 0))
+           |  WHERE ((team_id = {nested_req_team_id_0}) AND (played_minutes > 0) AND (role != 0))
            |  GROUP BY player_id, role
            |)
-           |WHERE ((role != 0))
            |ORDER BY value DESC, rating DESC, rating_end_of_match DESC, player_id ASC
            |LIMIT 9 BY category, role
            |""".stripMargin
