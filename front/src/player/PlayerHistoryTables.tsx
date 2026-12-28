@@ -1,8 +1,8 @@
 import {
-    Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow,
+    Box, Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow,
     Tooltip, Typography,
 } from '@mui/material'
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import CountryImage from '../common/elements/CountryImage'
 import { ageFormatter, salaryFormatter } from '../common/Formatters'
@@ -12,8 +12,8 @@ import TeamLink from '../common/links/TeamLink'
 import type PlayerDetails from '../rest/models/player/PlayerDetails'
 import type PlayerLevelDataProps from './PlayerLevelDataProps'
 
-function HistoryTable({ title, minWidth, compact = false, children }: {
-    title: string; minWidth?: number; compact?: boolean; children: ReactNode;
+function HistoryTable({ title, minWidth, compact = false, actions, children }: {
+    title: string; minWidth?: number; compact?: boolean; actions?: ReactNode; children: ReactNode;
 }) {
     const titleId = useId()
 
@@ -25,10 +25,10 @@ function HistoryTable({ title, minWidth, compact = false, children }: {
                 minWidth,
                 fontVariantNumeric: 'tabular-nums',
                 '& .MuiTableCell-root': compact
-                    ? { px: 0.5, py: 0.4, fontSize: '0.8125rem' }
+                    ? { px: { xs: 0.25, sm: 0.5 }, py: 0.4, fontSize: '0.8125rem' }
                     : { px: 1.5, py: 1.25 },
-                '& .MuiTableCell-root:first-of-type': compact ? { paddingInlineStart: 1.25 } : undefined,
-                '& .MuiTableCell-root:last-of-type': compact ? { paddingInlineEnd: 1.25 } : undefined,
+                '& .MuiTableCell-root:first-of-type': compact ? { paddingInlineStart: { xs: 0.5, sm: 1.25 } } : undefined,
+                '& .MuiTableCell-root:last-of-type': compact ? { paddingInlineEnd: { xs: 0.5, sm: 1.25 } } : undefined,
                 '& .MuiTableCell-head, & .MuiTableCell-footer': {
                     bgcolor: 'action.hover', color: 'text.primary', fontWeight: 700,
                     fontSize: compact ? '0.75rem' : '0.875rem',
@@ -38,37 +38,59 @@ function HistoryTable({ title, minWidth, compact = false, children }: {
                 {children}
             </Table>
         </TableContainer>
+        {actions}
     </Paper>
 }
 
 const seasonColumns = [
     ['table.league', 'player.league_goals'],
     ['player.cup', 'player.cup_goals'],
-    ['table.scored_abbr', 'player.total_goals'],
+    ['dream_team.total', 'player.total_goals'],
     ['table.yellow_cards_abbr', 'player.yellow_cards'],
     ['table.red_cards_abbr', 'player.red_cards'],
-    ['table.games_abbr', 'menu.matches'],
+    ['player.matches_abbr', 'menu.matches'],
     ['table.minutes_abbr', 'player.minutes'],
 ]
+const visibleSeasonCount = 15
 
 export function PlayerSeasonTable({ stats, seasonOffset }: {
     stats: PlayerDetails['playerSeasonStats']; seasonOffset: number;
 }) {
     const { t, i18n } = useTranslation()
+    const bodyId = useId()
+    const [expanded, setExpanded] = useState(false)
     const number = new Intl.NumberFormat(i18n.resolvedLanguage)
-    return <HistoryTable title={t('player.season_stats')} compact>
+    const recentSeasons = [...stats.entries].reverse()
+    const entries = expanded ? recentSeasons : recentSeasons.slice(0, visibleSeasonCount)
+    const actions = recentSeasons.length > visibleSeasonCount && <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 0.5 }}>
+        <Button size="small" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(!expanded)}
+            sx={{ textTransform: 'none' }}>{t(expanded ? 'player.show_fewer_seasons' : 'player.show_more_seasons')}</Button>
+    </Box>
+    return <HistoryTable title={t('player.season_stats')} compact actions={actions}>
+        <colgroup><col style={{ width: '1%' }} /></colgroup>
+        <colgroup span={3} />
+        <colgroup span={2} />
+        <colgroup span={2} />
         <TableHead>
             <TableRow>
-                <TableCell scope="col">{t('filter.season')}</TableCell>
-                {seasonColumns.map(([short, full]) => <TableCell key={full} align="right" scope="col" aria-label={t(full)}>
+                <TableCell scope="col" rowSpan={2}>{t('filter.season')}</TableCell>
+                <TableCell scope="colgroup" colSpan={3} align="center">{t('overview.goals')}</TableCell>
+                <TableCell scope="colgroup" colSpan={2} align="center">{t('player.cards')}</TableCell>
+                {seasonColumns.slice(5).map(([short, full]) =>
+                    <TableCell key={full} align="right" scope="col" rowSpan={2} aria-label={t(full)}>
+                        <Tooltip title={t(full)}><span>{t(short)}</span></Tooltip>
+                    </TableCell>)}
+            </TableRow>
+            <TableRow>
+                {seasonColumns.slice(0, 5).map(([short, full]) => <TableCell key={full} align="right" scope="col" aria-label={t(full)}>
                     <Tooltip title={t(full)}><span>{t(short)}</span></Tooltip>
                 </TableCell>)}
             </TableRow>
         </TableHead>
-        <TableBody>
+        <TableBody id={bodyId}>
             {stats.entries.length === 0 &&
                 <TableRow><TableCell colSpan={8}>{t('player.no_history')}</TableCell></TableRow>}
-            {[...stats.entries].reverse().map(entry => <TableRow key={entry.season} hover>
+            {entries.map(entry => <TableRow key={entry.season} hover>
                 <TableCell component="th" scope="row" sx={{ fontWeight: 600 }}>{entry.season + seasonOffset}</TableCell>
                 {[entry.leagueGoals, entry.cupGoals, entry.allGoals, entry.yellowCards, entry.redCards,
                     entry.matches, entry.playedMinutes].map((value, index) =>

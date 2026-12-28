@@ -56,6 +56,9 @@ export default function PlayerDetailsSection({ playerProps }: { playerProps: Pla
     const { t } = useTranslation()
     const currency = playerProps.currency()
     const rate = playerProps.currencyRate()
+    const tsiLabel = t('table.tsi')
+    const salaryLabel = `${t('table.salary')} (${currency})`
+    const ratingLabel = t('table.rating')
 
     return <Box sx={{
         my: 2,
@@ -85,13 +88,19 @@ export default function PlayerDetailsSection({ playerProps }: { playerProps: Pla
                         display: 'grid', gap: 2,
                         gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
                     }}>
-                        <PlayerHistoryChart title={t('table.tsi')} history={player.playerCharts} value={entry => entry.tsi} />
-                        <PlayerHistoryChart title={`${t('table.salary')} (${currency})`} history={player.playerCharts}
-                            value={entry => Math.floor(entry.salary / rate)} />
-                        <PlayerHistoryChart title={t('table.rating')} history={player.playerCharts}
-                            value={entry => entry.rating === 0 ? undefined : entry.rating / 10} />
-                        <PlayerHistoryChart title={t('table.rating_end_of_match')} history={player.playerCharts}
-                            value={entry => entry.ratingEndOfMatch === 0 ? undefined : entry.ratingEndOfMatch / 10} />
+                        <PlayerHistoryChart title={tsiLabel} history={player.playerCharts}
+                            series={[{ label: tsiLabel, value: entry => entry.tsi }]} />
+                        <PlayerHistoryChart title={salaryLabel} history={player.playerCharts}
+                            series={[{ label: salaryLabel, value: entry => Math.floor(entry.salary / rate) }]} />
+                        <Box sx={{ gridColumn: '1 / -1', minWidth: 0 }}>
+                            <PlayerHistoryChart title={ratingLabel} history={player.playerCharts} series={[
+                                { label: ratingLabel, value: entry => entry.rating === 0 ? undefined : entry.rating / 10 },
+                                {
+                                    label: t('table.rating_end_of_match'), color: 'primary', dash: '6 4',
+                                    value: entry => entry.ratingEndOfMatch === 0 ? undefined : entry.ratingEndOfMatch / 10,
+                                },
+                            ]} />
+                        </Box>
                     </Box>
                 </Box>
             </Stack> : <></>}

@@ -1,23 +1,34 @@
 import { Box, Paper, Typography, useTheme } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { stringAgeFormatter } from '../common/Formatters'
 import type { PlayerChartEntry } from '../rest/models/player/PlayerDetails'
+
+interface Series {
+    label: string
+    value: (entry: PlayerChartEntry) => number | undefined
+    color?: 'success' | 'primary'
+    dash?: string
+}
 
 interface Props {
     title: string
     history: PlayerChartEntry[]
-    value: (entry: PlayerChartEntry) => number | undefined
+    series: Series[]
 }
 
-export default function PlayerHistoryChart({ title, history, value }: Props) {
+interface ChartPoint {
+    age: number
+    values: (number | undefined)[]
+}
+
+export default function PlayerHistoryChart({ title, history, series }: Props) {
     const { t, i18n } = useTranslation()
     const { palette } = useTheme()
     const ageLabel = t('table.age')
-    const data = history.flatMap(entry => {
-        const measured = value(entry)
-        return measured === undefined ? [] : [{ age: entry.age, value: measured }]
-    })
+    const data: ChartPoint[] = history
+        .map(entry => ({ age: entry.age, values: series.map(line => line.value(entry)) }))
+        .filter(point => point.values.some(value => value !== undefined))
     const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 })
     const axisFormat = new Intl.NumberFormat(i18n.resolvedLanguage, { notation: 'compact', maximumFractionDigits: 2 })
     const axisTick = { fill: palette.text.secondary, fontSize: 12 }
@@ -40,8 +51,12 @@ export default function PlayerHistoryChart({ title, history, value }: Props) {
                         formatter={value => typeof value === 'number' ? numberFormat.format(value) : value}
                         contentStyle={{ backgroundColor: palette.background.paper, borderColor: palette.divider }}
                         labelStyle={{ color: palette.text.primary, fontWeight: 600 }} />
-                    <Line dataKey="value" name={title} stroke={palette.success.main} strokeWidth={2}
-                        dot={data.length === 1 ? { r: 4 } : false} activeDot={{ r: 5 }} isAnimationActive={false} />
+                    {series.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: '0.8125rem' }} />}
+                    {series.map(({ label, color = 'success', dash }, index) => <Line
+                        key={label} dataKey={(point: ChartPoint) => point.values[index]} name={label}
+                        stroke={palette[color].main} strokeDasharray={dash} strokeWidth={2} connectNulls
+                        dot={data.filter(point => point.values[index] !== undefined).length === 1 ? { r: 4 } : false}
+                        activeDot={{ r: 5 }} isAnimationActive={false} />)}
                 </LineChart>
             </ResponsiveContainer>
         </Box>}
