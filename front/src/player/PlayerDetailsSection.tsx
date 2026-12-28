@@ -1,9 +1,10 @@
-import { Box, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Box, Paper, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import PlayerAvatar from '../common/elements/PlayerAvatar'
 import Mappings from '../common/enums/Mappings'
-import { ageFormatter, injuryFormatter, salaryFormatter } from '../common/Formatters'
+import { ageFormatter, injuryFormatter, stringSalaryFormatter } from '../common/Formatters'
+import TeamLink from '../common/links/TeamLink'
 import ExecutableComponent from '../common/sections/HookExecutableComponent'
 import { playerDetails } from '../rest/Client'
 import type PlayerDetails from '../rest/models/player/PlayerDetails'
@@ -19,13 +20,19 @@ function PlayerProfile({ player, playerProps }: { player: PlayerDetails; playerP
     const characteristics: [string, ReactNode][] = [
         ['table.age', ageFormatter(age)],
         ['table.position', positionKey ? t(positionKey) : '—'],
-        ['player.speciality', playerProps.specialityTranslation(language, speciality)],
-        ['player.experience', playerProps.skillLevelTranslation(language, experience)],
-        ['player.form', playerProps.skillLevelTranslation(language, form)],
-        ['table.injury', injuryFormatter(injuryLevel)],
-        ['table.tsi', salaryFormatter(tsi)],
-        ['table.salary', <>{salaryFormatter(salary, playerProps.currencyRate())} {playerProps.currency()}</>],
     ]
+    if (speciality != null) characteristics.push(['player.speciality', playerProps.specialityTranslation(language, speciality)])
+    if (experience != null) characteristics.push(['player.experience', playerProps.skillLevelTranslation(language, experience)])
+    if (form != null) characteristics.push(['player.form', playerProps.skillLevelTranslation(language, form)])
+    characteristics.push(
+        ['table.injury', injuryFormatter(injuryLevel)],
+        ['table.tsi', stringSalaryFormatter(tsi)],
+        ['table.salary', `${stringSalaryFormatter(salary, playerProps.currencyRate())} ${playerProps.currency()}`],
+    )
+    if (player.lastRecordedOn && playerProps.teamName()) {
+        const lastClub = <TeamLink id={playerProps.teamId()} text={playerProps.teamName()} />
+        characteristics.push(['hall_of_fame.last_club', lastClub])
+    }
 
     return <Paper component="header" variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
@@ -37,6 +44,9 @@ function PlayerProfile({ player, playerProps }: { player: PlayerDetails; playerP
                 </Typography>
             </Box>
         </Stack>
+        {player.lastRecordedOn && <Alert severity="info" sx={{ mb: 1.5 }}>
+            {t('hall_of_fame.inactive', { date: player.lastRecordedOn })}
+        </Alert>}
         <Box component="dl" sx={{ m: 0 }}>
             {characteristics.map(([label, value]) => <Box key={label} sx={{
                 display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.5,

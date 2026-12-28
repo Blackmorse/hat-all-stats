@@ -7,7 +7,8 @@ interface PlayerDetails {
   playerLeagueUnitHistory: Array<PlayerLeagueUnitEntry>,
   avatar: Array<AvatarPart>,
   playerSeasonStats: PlayerSeasonStats,
-  playerCharts: Array<PlayerChartEntry>
+  playerCharts: Array<PlayerChartEntry>,
+  lastRecordedOn?: string
 }
 
 export interface AvatarPart {
@@ -21,11 +22,11 @@ interface CurrentPlayerCharacteristics {
   salary: number,
   tsi: number,
   age: number,
-  form: number,
+  form?: number,
   injuryLevel: number,
-  experience: number,
-  leaderShip: number,
-  speciality: number
+  experience?: number,
+  leaderShip?: number,
+  speciality?: number
 }
 
 
