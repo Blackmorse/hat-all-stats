@@ -13,7 +13,7 @@ import com.blackmorse.hattid.web.zios.*
 import com.blackmorse.hattid.web.models.clickhouse.NearestMatch
 import com.blackmorse.hattid.web.models.web.{BadRequestError, HattidError}
 import com.blackmorse.hattid.web.models.web.rest.RestTeamData
-import com.blackmorse.hattid.web.models.web.teams.RestTeamRankings
+import com.blackmorse.hattid.web.models.web.teams.{ClubDreamTeamType, RestTeamRankings}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
 import com.blackmorse.hattid.web.service.{ChppService, TeamsService}
 import com.blackmorse.hattid.web.utils.{CurrencyUtils, Romans}
@@ -71,9 +71,15 @@ object TeamRoutes {
       .map(records => Response.json(records.toJson))
   }
 
-  private def clubDreamTeamHandler = handler { (teamId: Long, _: Request) =>
-    ZIO.serviceWithZIO[TeamsService](_.clubDreamTeam(teamId))
-      .map(candidates => Response.json(candidates.toJson))
+  private def clubDreamTeamHandler = handler { (teamId: Long, req: Request) =>
+    for {
+      param <- req.stringParamOpt("dreamTeamType")
+      dreamTeamType <- ZIO.fromOption(param match {
+        case None => Some(ClubDreamTeamType.Performers)
+        case Some(value) => ClubDreamTeamType.values.find(_.param == value)
+      }).orElseFail(BadRequestError("Invalid dreamTeamType"))
+      candidates <- ZIO.serviceWithZIO[TeamsService](_.clubDreamTeam(teamId, dreamTeamType))
+    } yield Response.json(candidates.toJson)
   }
 
   private def strengthRadarHandler = handler { (teamId: Long, _: Request) =>

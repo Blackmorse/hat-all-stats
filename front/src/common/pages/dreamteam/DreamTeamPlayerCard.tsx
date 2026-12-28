@@ -2,13 +2,13 @@ import React from 'react'
 import { ratingFormatter } from '../../Formatters'
 import TeamLink from '../../links/TeamLink';
 import LeagueUnitLink from '../../links/LeagueUnitLink';
-import type DreamTeamPlayer from '../../../rest/models/player/DreamTeamPlayer';
+import type { DreamTeamCardPlayer } from '../../../rest/models/player/DreamTeamPlayer';
 import { Card } from 'react-bootstrap';
 import PlayerLink from '../../links/PlayerLink';
 import PlayerAvatar from '../../elements/PlayerAvatar';
 
 interface Props {
-    dreamTeamPlayerPosition?: { player?: DreamTeamPlayer, position: string },
+    dreamTeamPlayerPosition?: { player?: DreamTeamCardPlayer, position: string },
     showTeamCountryFlag?: boolean,
     hideClubInfo?: boolean,
     stat?: React.ReactNode
@@ -23,6 +23,7 @@ class DreamTeamPlayerCard extends React.Component<Props> {
         let content = <></>
         
         if (this.props.dreamTeamPlayerPosition.player !== undefined) {
+            const { playerSortingKey } = this.props.dreamTeamPlayerPosition.player;
             content = <>
                 <div className="d-flex justify-content-center mb-2">
                     <PlayerAvatar parts={this.props.dreamTeamPlayerPosition.player.avatar ?? []} scale={0.5} />
@@ -35,15 +36,15 @@ class DreamTeamPlayerCard extends React.Component<Props> {
                         nationality={this.props.dreamTeamPlayerPosition.player.playerSortingKey.nationality}
                     />
                 </span>
-                {!this.props.hideClubInfo && <>
+                {!this.props.hideClubInfo && 'teamId' in playerSortingKey && <>
                     <span className='text-center'>
-                        <TeamLink id={this.props.dreamTeamPlayerPosition.player.playerSortingKey.teamId}
-                            text={this.props.dreamTeamPlayerPosition.player.playerSortingKey.teamName}
-                            flagCountryNumber={this.props.showTeamCountryFlag ? this.props.dreamTeamPlayerPosition.player.playerSortingKey.leagueId : undefined}/>
+                        <TeamLink id={playerSortingKey.teamId}
+                            text={playerSortingKey.teamName}
+                            flagCountryNumber={this.props.showTeamCountryFlag ? playerSortingKey.leagueId : undefined}/>
                     </span>
                     <span className='text-center'>
-                        <LeagueUnitLink text={this.props.dreamTeamPlayerPosition.player.playerSortingKey.leagueUnitName}
-                            id={this.props.dreamTeamPlayerPosition.player.playerSortingKey.leagueUnitId} />
+                        <LeagueUnitLink text={playerSortingKey.leagueUnitName}
+                            id={playerSortingKey.leagueUnitId} />
                     </span>
                 </>}
                 <span className='text-center'>{ratingFormatter(this.props.dreamTeamPlayerPosition.player.rating)}</span>

@@ -5,49 +5,47 @@ import anorm.{RowParser, ~}
 import com.blackmorse.hattid.web.databases.dao.RestClickhouseDAO
 import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest
 import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest.DBIO
-import com.blackmorse.hattid.web.databases.requests.model.player.DreamTeamPlayer
-import com.blackmorse.hattid.web.models.web.teams.ClubDreamTeamCandidate
-import sqlbuilder.{Field, NestedSelect, Select, SqlBuilder}
+import com.blackmorse.hattid.web.databases.requests.model.Roles
+import com.blackmorse.hattid.web.models.web.teams.{ClubDreamTeamCandidate, ClubDreamTeamPlayer, ClubDreamTeamPlayerKey, ClubDreamTeamType}
+import sqlbuilder.{Field, Select, SqlBuilder}
 import sqlbuilder.SqlBuilder.implicits.*
 
 object ClubDreamTeamRequest extends ClickhouseRequest[ClubDreamTeamCandidate]:
   override val rowParser: RowParser[ClubDreamTeamCandidate] =
-    (DreamTeamPlayer.mapper ~ get[String]("category") ~ get[Long]("value"))
-      .map { case player ~ category ~ value => ClubDreamTeamCandidate(player, category, value) }
+    (get[Long]("player_id") ~ get[String]("first_name") ~ get[String]("last_name") ~
+      get[Int]("nationality") ~ get[Int]("role") ~ get[Int]("rating") ~ get[Long]("value"))
+      .map { case playerId ~ firstName ~ lastName ~ nationality ~ role ~ rating ~ value =>
+        val playerKey = ClubDreamTeamPlayerKey(playerId, firstName, lastName, nationality)
+        ClubDreamTeamCandidate(ClubDreamTeamPlayer(playerKey, Roles.mapping(role), rating), value)
+      }
 
-  private val matchFields = Seq(
-    "rating", "rating_end_of_match", "first_name", "last_name", "nationality",
-    "team_id", "team_name", "league_id", "league_unit_id", "league_unit_name", "round"
-  )
-
-  def builder(teamId: Long): SqlBuilder =
-    val playerPositions = NestedSelect(
+  def builder(teamId: Long, dreamTeamType: ClubDreamTeamType): SqlBuilder =
+    val role = ClickhouseRequest.roleIdCase("role_id")
+    val playerFields = Seq[Field](
       "player_id",
-      ClickhouseRequest.roleIdCase("role_id") `as` "role",
-      "uniqExact(match_id)" `as` "appearances",
-      "sum(goals)" `as` "goals_scored",
-      s"argMax((${matchFields.mkString(", ")}), (rating, rating_end_of_match, time, match_id))" `as` "best_match"
-    ).from("hattrick.player_stats")
-      .where.teamId(teamId).and("played_minutes > 0").and("role != 0")
-      .groupBy("player_id", "role")
-
-    val bestMatchFields = matchFields.zipWithIndex.map { case (field, index) =>
-      s"best_match.${index + 1}" `as` field
-    }
-
-    val fields = Seq[Field]("player_id", "role") ++ bestMatchFields ++ Seq(
-      """arrayJoin([
-        |  ('performers', toUInt64(best_match.1)),
-        |  ('goalMachines', goals_scored),
-        |  ('legends', appearances)
-        |])""".stripMargin `as` "ranking",
-      "ranking.1" `as` "category",
-      "ranking.2" `as` "value"
+      s"anyHeavy($role AS role_inner)" `as` "role",
+      "anyHeavy(first_name)" `as` "first_name",
+      "anyHeavy(last_name)" `as` "last_name",
+      "anyHeavy(nationality)" `as` "nationality"
     )
 
-    Select(fields*).from(playerPositions)
-      .orderBy("value".desc, "rating".desc, "rating_end_of_match".desc, "player_id".asc)
-      .limitBy(9, "category, role")
+    val (rankingFields, tieBreakers) = dreamTeamType match
+      case ClubDreamTeamType.Performers =>
+        (Seq(
+          "max((player_stats.rating, rating_end_of_match, match_id))" `as` "max_value",
+          "max_value.1" `as` "rating",
+          "rating" `as` "value"
+        ), Seq("max_value.2".desc))
+      case ClubDreamTeamType.GoalMachines =>
+        (Seq("max(rating)" `as` "rating", "sum(goals)" `as` "value"), Seq("rating".desc))
+      case ClubDreamTeamType.Legends =>
+        (Seq("max(rating)" `as` "rating", "uniqExact(match_id)" `as` "value"), Seq("rating".desc))
 
-  def execute(teamId: Long): DBIO[List[ClubDreamTeamCandidate]] =
-    wrapErrors(RestClickhouseDAO.executeZIO(builder(teamId).sqlWithParameters().build, rowParser))
+    Select((playerFields ++ rankingFields)*).from("hattrick.player_stats")
+      .where.teamId(teamId).and("played_minutes > 0").and("role_inner != 0")
+      .groupBy("player_id")
+      .orderBy((Seq("value".desc) ++ tieBreakers :+ "player_id".asc)*)
+      .limitBy(5, "role")
+
+  def execute(teamId: Long, dreamTeamType: ClubDreamTeamType): DBIO[List[ClubDreamTeamCandidate]] =
+    wrapErrors(RestClickhouseDAO.executeZIO(builder(teamId, dreamTeamType).sqlWithParameters().build, rowParser))
