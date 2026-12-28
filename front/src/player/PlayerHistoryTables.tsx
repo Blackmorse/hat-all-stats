@@ -1,8 +1,8 @@
 import {
-    Box, Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow,
+    Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow,
     Tooltip, Typography,
 } from '@mui/material'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import CountryImage from '../common/elements/CountryImage'
 import { ageFormatter, salaryFormatter } from '../common/Formatters'
@@ -12,12 +12,12 @@ import TeamLink from '../common/links/TeamLink'
 import type PlayerDetails from '../rest/models/player/PlayerDetails'
 import type PlayerLevelDataProps from './PlayerLevelDataProps'
 
-function HistoryTable({ title, minWidth, compact = false, actions, children }: {
-    title: string; minWidth?: number; compact?: boolean; actions?: ReactNode; children: ReactNode;
+function HistoryTable({ title, minWidth, compact = false, children }: {
+    title: string; minWidth?: number; compact?: boolean; children: ReactNode;
 }) {
     const titleId = useId()
 
-    return <Paper component="section" variant="outlined" sx={{ borderRadius: 2, minWidth: 0, maxWidth: compact ? '26rem' : undefined }}>
+    return <Paper component="section" variant="outlined" sx={{ borderRadius: 2, minWidth: 0 }}>
         <Typography id={titleId} component="h2" variant={compact ? 'subtitle1' : 'h6'}
             sx={{ px: 2, py: compact ? 0.75 : 1.5, fontWeight: compact ? 600 : undefined }}>{title}</Typography>
         <TableContainer role="region" aria-labelledby={titleId} tabIndex={0} sx={{ borderRadius: 'inherit' }}>
@@ -38,7 +38,6 @@ function HistoryTable({ title, minWidth, compact = false, actions, children }: {
                 {children}
             </Table>
         </TableContainer>
-        {actions}
     </Paper>
 }
 
@@ -51,30 +50,13 @@ const seasonColumns = [
     ['table.games_abbr', 'menu.matches'],
     ['table.minutes_abbr', 'player.minutes'],
 ]
-const seasonsPerPage = 5
 
 export function PlayerSeasonTable({ stats, seasonOffset }: {
     stats: PlayerDetails['playerSeasonStats']; seasonOffset: number;
 }) {
     const { t, i18n } = useTranslation()
     const number = new Intl.NumberFormat(i18n.resolvedLanguage)
-    const [page, setPage] = useState(0)
-    const seasonCount = stats.entries.length
-    const start = page * seasonsPerPage
-    const end = Math.min(start + seasonsPerPage, seasonCount)
-    const entries = stats.entries.slice(seasonCount - end, seasonCount - start).reverse()
-    const pagination = seasonCount > seasonsPerPage && <Stack direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 0.5, p: 0.5, borderTop: 1, borderColor: 'divider' }}>
-        <Button size="small" disabled={page === 0} onClick={() => setPage(page - 1)}
-            sx={{ textTransform: 'none' }}>{t('player.newer_seasons')}</Button>
-        <Typography aria-live="polite" variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-            {number.format(start + 1)}–{number.format(end)} / {number.format(seasonCount)}
-        </Typography>
-        <Button size="small" disabled={end >= seasonCount} onClick={() => setPage(page + 1)}
-            sx={{ textTransform: 'none' }}>{t('player.older_seasons')}</Button>
-    </Stack>
-
-    return <HistoryTable title={t('player.season_stats')} compact actions={pagination}>
+    return <HistoryTable title={t('player.season_stats')} compact>
         <TableHead>
             <TableRow>
                 <TableCell scope="col">{t('filter.season')}</TableCell>
@@ -86,7 +68,7 @@ export function PlayerSeasonTable({ stats, seasonOffset }: {
         <TableBody>
             {stats.entries.length === 0 &&
                 <TableRow><TableCell colSpan={8}>{t('player.no_history')}</TableCell></TableRow>}
-            {entries.map(entry => <TableRow key={entry.season} hover>
+            {[...stats.entries].reverse().map(entry => <TableRow key={entry.season} hover>
                 <TableCell component="th" scope="row" sx={{ fontWeight: 600 }}>{entry.season + seasonOffset}</TableCell>
                 {[entry.leagueGoals, entry.cupGoals, entry.allGoals, entry.yellowCards, entry.redCards,
                     entry.matches, entry.playedMinutes].map((value, index) =>

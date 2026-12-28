@@ -28,28 +28,27 @@ function PlayerProfile({ player, playerProps }: { player: PlayerDetails; playerP
     ]
 
     return <Paper component="header" variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
-            <PlayerAvatar parts={player.avatar} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
+            <PlayerAvatar parts={player.avatar} scale={0.65} />
+            <Box sx={{ minWidth: 0 }}>
                 <Typography variant="overline" color="text.secondary">{t('player.player_details')}</Typography>
-                <Typography component="h1" variant="h4" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
+                <Typography component="h1" variant="h6" sx={{ lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                     {player.firstName} {player.lastName}
                 </Typography>
-                <Box component="dl" sx={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))',
-                    gap: 1,
-                    m: 0,
-                }}>
-                    {characteristics.map(([label, value]) => <Box key={label} sx={{
-                        bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1, overflowWrap: 'anywhere',
-                    }}>
-                        <Typography component="dt" variant="caption" color="text.secondary">{t(label)}</Typography>
-                        <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 600 }}>{value}</Typography>
-                    </Box>)}
-                </Box>
             </Box>
         </Stack>
+        <Box component="dl" sx={{ m: 0 }}>
+            {characteristics.map(([label, value]) => <Box key={label} sx={{
+                display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1.5,
+                py: 0.75, overflowWrap: 'anywhere',
+                '&:not(:last-child)': { borderBottom: 1, borderColor: 'divider' },
+            }}>
+                <Typography component="dt" variant="body2" color="text.secondary">{t(label)}</Typography>
+                <Typography component="dd" variant="body2" sx={{ m: 0, textAlign: 'end', fontWeight: 600 }}>
+                    {value}
+                </Typography>
+            </Box>)}
+        </Box>
     </Paper>
 }
 
@@ -71,7 +70,7 @@ export default function PlayerDetailsSection({ playerProps }: { playerProps: Pla
             content={({ currentState: player }) => player ? <Stack spacing={2.5}>
                 <Box sx={{
                     display: 'grid', gap: 2.5, alignItems: 'start',
-                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 26rem)' },
+                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '19rem minmax(0, 1fr)' },
                 }}>
                     <PlayerProfile player={player} playerProps={playerProps} />
                     <PlayerSeasonTable stats={player.playerSeasonStats} seasonOffset={playerProps.seasonOffset()} />
