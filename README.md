@@ -1,8 +1,7 @@
 # Hattid
 
 [Hattid](https://hattid.com) is a statistics site for the online football manager
-[Hattrick](https://www.hattrick.org/). It was originally called AlltidLike,
-after the Alltid statistics site that inspired it.
+[Hattrick](https://www.hattrick.org/), inspired by the Alltid statistics site.
 
 Browse rankings and historical statistics for clubs, players, series, divisions
 and countries. Club pages include team rating trends, memorable matches and
