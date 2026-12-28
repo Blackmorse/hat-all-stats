@@ -313,6 +313,8 @@
     "filter.weeks_within": "در عرض # هفته",
 
     "player.season_stats": "آمار فصل‌ها",
+    "player.newer_seasons": "جدیدتر",
+    "player.older_seasons": "قدیمی‌تر",
     "player.transfer_history": "تاریخچه نقل‌وانتقالات",
     "player.performance_history": "تاریخچه عملکرد",
     "player.league_goals": "گل‌های لیگ",
@@ -328,7 +330,7 @@
     "player.experience": "تجربه",
     "player.form": "فرم",
     "player.speciality": "تخصص",
-    "player.cup": "تخصص",
+    "player.cup": "جام",
     "player.yellow": "رنگ زرد",
     "player.red": "قرمز",
     "player.minutes": "دقایق",

@@ -69,8 +69,13 @@ export default function PlayerDetailsSection({ playerProps }: { playerProps: Pla
             responseToState={response => response}
             initialRequest={playerProps.playerId()}
             content={({ currentState: player }) => player ? <Stack spacing={2.5}>
-                <PlayerProfile player={player} playerProps={playerProps} />
-                <PlayerSeasonTable stats={player.playerSeasonStats} seasonOffset={playerProps.seasonOffset()} />
+                <Box sx={{
+                    display: 'grid', gap: 2.5, alignItems: 'start',
+                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 26rem)' },
+                }}>
+                    <PlayerProfile player={player} playerProps={playerProps} />
+                    <PlayerSeasonTable stats={player.playerSeasonStats} seasonOffset={playerProps.seasonOffset()} />
+                </Box>
                 {player.playerLeagueUnitHistory.length > 0 &&
                     <PlayerTransferTable history={player.playerLeagueUnitHistory} playerProps={playerProps} />}
                 <Box component="section">

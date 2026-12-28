@@ -312,6 +312,8 @@
     "filter.weeks_within": "Innerhalb von # Wochen",
 
     "player.season_stats": "Saisonstatistik",
+    "player.newer_seasons": "Neuere",
+    "player.older_seasons": "Ältere",
     "player.transfer_history": "Transferhistorie",
     "player.performance_history": "Leistungsverlauf",
     "player.league_goals": "Ligatore",
@@ -327,7 +329,7 @@
     "player.experience": "Erfahrung",
     "player.form": "Form",
     "player.speciality": "Spezialität",
-    "player.cup": "Tasse",
+    "player.cup": "Pokal",
     "player.yellow": "Gelb",
     "player.red": "rot",
     "player.minutes": "Protokoll",

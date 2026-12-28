@@ -313,6 +313,8 @@
     "filter.weeks_within": "В течение # недель",
 
     "player.season_stats": "Статистика по сезонам",
+    "player.newer_seasons": "Новее",
+    "player.older_seasons": "Старше",
     "player.transfer_history": "История переходов",
     "player.performance_history": "Динамика показателей",
     "player.league_goals": "Голы в лиге",
