@@ -1,6 +1,11 @@
 import type TeamMatch from './TeamMatch'
 import type { MatchRatings } from './TeamMatch'
 
+export interface MatchLogos {
+    home?: string;
+    away?: string;
+}
+
 export default interface SingleMatch {
     homeTeamName: string,
     homeTeamId: number,
@@ -10,7 +15,8 @@ export default interface SingleMatch {
     awayGoals?: number,
     matchId?: number,
     homeMatchRatings: MatchRatings,
-    awayMatchRatings: MatchRatings
+    awayMatchRatings: MatchRatings,
+    logos?: MatchLogos,
 }
 
 export function toSingleMatch(match: TeamMatch): SingleMatch {

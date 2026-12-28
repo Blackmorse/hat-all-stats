@@ -33,7 +33,7 @@ import com.blackmorse.hattid.web.databases.ClickhousePool.ClickhousePool
 import com.blackmorse.hattid.web.databases.requests.model.player.DreamTeamPlayer
 import com.blackmorse.hattid.web.databases.requests.teamrankings.HistoryTeamLeagueUnitInfoRequest
 import com.blackmorse.hattid.web.models.clickhouse.NearestMatch
-import com.blackmorse.hattid.web.models.web.matches.MatchStars
+import com.blackmorse.hattid.web.models.web.matches.{MatchLogos, MatchStars, SingleMatch}
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import com.blackmorse.hattid.web.models.web.{BadGatewayError, BadRequestError, HattidError, NotFoundError, TeamNotFoundError}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
@@ -118,6 +118,18 @@ class ChppService private (chppClient: ChppClient,
   def getTeamLogo(teamId: Long): IO[HattidError, Option[String]] =
     getTeamsSimple(teamId).map(_.teams.find(_.teamId == teamId).flatMap(_.logoUrl))
 
+  def optionalTeamLogo(teamId: Long): ZIO[Any, Nothing, Option[String]] =
+    if (teamId <= 0) ZIO.none
+    else getTeamLogo(teamId).orElseSucceed(None)
+      .timeout(Duration.fromSeconds(5)).map(_.flatten)
+
+  def matchLogos(homeTeamId: Long, awayTeamId: Long): ZIO[Any, Nothing, MatchLogos] =
+    if (homeTeamId == awayTeamId) optionalTeamLogo(homeTeamId).map(logo => MatchLogos(logo, logo))
+    else optionalTeamLogo(homeTeamId).zipWithPar(optionalTeamLogo(awayTeamId))(MatchLogos.apply)
+
+  def withMatchLogos(matc: SingleMatch): ZIO[Any, Nothing, SingleMatch] =
+    matchLogos(matc.homeTeamId, matc.awayTeamId).map(logos => matc.copy(logos = Some(logos)))
+
   def playerDetails(playerId: Long): ZIO[Any, HattidError, PlayerDetails] =
     fetchPlayerDetails(playerId)
       .mapError {
@@ -134,7 +146,9 @@ class ChppService private (chppClient: ChppClient,
 
   def matchStars(matchId: Long, homeTeamId: Long, awayTeamId: Long): ZIO[Any, Nothing, MatchStars] =
     lineupStars.get(ChppService.LineupKey(matchId, homeTeamId)).orElseSucceed(None)
-      .zipWithPar(lineupStars.get(ChppService.LineupKey(matchId, awayTeamId)).orElseSucceed(None))(MatchStars.apply)
+      .zipWithPar(lineupStars.get(ChppService.LineupKey(matchId, awayTeamId)).orElseSucceed(None)) {
+        (home, away) => MatchStars(home, away)
+      }
 
   private def findTeamId(teamDetails: TeamDetails, teamId: Long): Either[TeamNotFoundError, Team] = {
     val teamOpt = teamDetails.teams

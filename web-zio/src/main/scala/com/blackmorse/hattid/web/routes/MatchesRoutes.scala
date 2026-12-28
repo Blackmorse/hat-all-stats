@@ -26,17 +26,14 @@ object MatchesRoutes {
       matchId      <- req.longParam("matchId")
       chppService  <- ZIO.service[ChppService]
       matchDetails <- chppService.matchDetails(matchId)
-    } yield Response.json {
-      val matc = matchDetails.matc
-      val homeTeam = matc.homeTeam
-      val awayTeam = matc.awayTeam
-      SingleMatch.fromHomeAwayTeams(
-        homeTeam = homeTeam,
-        awayTeam = awayTeam,
-        homeGoals = Some(homeTeam.goals),
-        awayGoals = Some(awayTeam.goals),
-        matchId = Some(matc.matchId)).toJson
-    }
+      matc = matchDetails.matc
+      result <- chppService.withMatchLogos(SingleMatch.fromHomeAwayTeams(
+        homeTeam = matc.homeTeam,
+        awayTeam = matc.awayTeam,
+        homeGoals = Some(matc.homeTeam.goals),
+        awayGoals = Some(matc.awayTeam.goals),
+        matchId = Some(matc.matchId)))
+    } yield Response.json(result.toJson)
   }
 
   private def matchStarsHandler = handler { (req: Request) =>
@@ -44,10 +41,13 @@ object MatchesRoutes {
       matchId <- req.longParam("matchId")
       homeTeamId <- req.longParam("homeTeamId")
       awayTeamId <- req.longParam("awayTeamId")
+      includeLogos <- req.boolParamWithDefault("includeLogos", false)
       _ <- ZIO.fail(BadRequestError("Match ID and team IDs must be positive"))
         .when(matchId <= 0 || homeTeamId <= 0 || awayTeamId <= 0)
-      stars <- ZIO.serviceWithZIO[ChppService](_.matchStars(matchId, homeTeamId, awayTeamId))
-    } yield Response.json(stars.toJson)
+      chpp <- ZIO.service[ChppService]
+      (stars, logos) <- chpp.matchStars(matchId, homeTeamId, awayTeamId)
+        .zipPar(chpp.matchLogos(homeTeamId, awayTeamId).when(includeLogos))
+    } yield Response.json(stars.copy(logos = logos).toJson)
   }
 
   private def similarMatchesByRatingsWithAnnyHandler = handler { (req: Request) => 

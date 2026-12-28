@@ -11,6 +11,7 @@ import com.blackmorse.hattid.web.databases.requests.teamdetails.{FoundingCountsR
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest, TeamStrengthCounts, TeamStrengthCountsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
 import com.blackmorse.hattid.web.models.web.{HattidError, NotFoundError, TeamComparison}
+import com.blackmorse.hattid.web.models.web.matches.MatchLogos
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import com.blackmorse.hattid.web.models.web.teams.{HallOfFameEntry, HallOfFamePlayer, HallOfFamePlayerStatus}
 import com.blackmorse.hattid.web.models.web.teams.{FoundingHighlight, RoundPosition, SeriesRankingHighlight, StrengthComparison, StrengthProfile, TeamFormMatch, TeamHeaderRankings, TeamOverviewHeader, TeamStrengthRadar, TeamStrengthRanking}
@@ -53,12 +54,18 @@ class TeamsService{
     for {
       records <- ClubBestMatchesRequest.execute(teamId)
       chpp <- ZIO.service[ChppService]
-      withStars <- ZIO.foreachPar(records) { record =>
+      teamIds = records.flatMap(record => List(record.teamMatch.homeTeam.teamId, record.teamMatch.awayTeam.teamId)).distinct
+      withStars = ZIO.foreachPar(records) { record =>
         val matc = record.teamMatch
         chpp.matchStars(matc.matchId, matc.homeTeam.teamId, matc.awayTeam.teamId)
           .map(stars => record.copy(homeStars = stars.home, awayStars = stars.away))
       }
-    } yield withStars
+      logosByTeam = ZIO.foreachPar(teamIds)(id => chpp.optionalTeamLogo(id).map(id -> _)).map(_.toMap)
+      (matches, logos) <- withStars.zipPar(logosByTeam)
+    } yield matches.map { record =>
+      val matc = record.teamMatch
+      record.copy(logos = Some(MatchLogos(logos(matc.homeTeam.teamId), logos(matc.awayTeam.teamId))))
+    }
 
   def clubDreamTeam(teamId: Long, dreamTeamType: ClubDreamTeamType): ZIO[ChppService & ClickhousePool, HattidError, List[ClubDreamTeamCandidate]] =
     for {

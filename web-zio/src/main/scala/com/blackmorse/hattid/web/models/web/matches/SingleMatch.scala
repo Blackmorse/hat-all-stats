@@ -12,7 +12,8 @@ case class SingleMatch(homeTeamName: String,
                        awayGoals: Option[Int],
                        matchId: Option[Long],
                        homeMatchRatings: MatchRatings,
-                       awayMatchRatings: MatchRatings)
+                       awayMatchRatings: MatchRatings,
+                       logos: Option[MatchLogos] = None)
 
 object SingleMatch {
   implicit val jsonEncoder: JsonEncoder[SingleMatch] = DeriveJsonEncoder.gen[SingleMatch]
