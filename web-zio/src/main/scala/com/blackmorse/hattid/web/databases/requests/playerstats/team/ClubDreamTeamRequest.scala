@@ -24,11 +24,12 @@ object ClubDreamTeamRequest extends ClickhouseRequest[ClubDreamTeamCandidate]:
     val playerPositions = NestedSelect(
       "player_id",
       ClickhouseRequest.roleIdCase("role_id") `as` "role",
-      "uniqExact(match_id)" `as` "appearances",
-      "sum(goals)" `as` "goals_scored",
+      // Merge match IDs so a player who changes position in a match is counted only once.
+      "uniqExactMerge(uniqExactState(match_id)) OVER (PARTITION BY player_id)" `as` "appearances",
+      "sum(sum(goals)) OVER (PARTITION BY player_id)" `as` "goals_scored",
       s"argMax((${matchFields.mkString(", ")}), (rating, rating_end_of_match, time, match_id))" `as` "best_match"
     ).from("hattrick.player_stats")
-      .where.teamId(teamId).and("played_minutes > 0").and("role != 0")
+      .where.teamId(teamId).and("played_minutes > 0")
       .groupBy("player_id", "role")
 
     val bestMatchFields = matchFields.zipWithIndex.map { case (field, index) =>
@@ -46,6 +47,7 @@ object ClubDreamTeamRequest extends ClickhouseRequest[ClubDreamTeamCandidate]:
     )
 
     Select(fields*).from(playerPositions)
+      .where.and("role != 0")
       .orderBy("value".desc, "rating".desc, "rating_end_of_match".desc, "player_id".asc)
       .limitBy(9, "category, role")
 
