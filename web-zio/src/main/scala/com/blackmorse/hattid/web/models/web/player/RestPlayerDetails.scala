@@ -10,18 +10,19 @@ case class RestPlayerDetails(playerId: Long,
                              playerLeagueUnitHistory: List[PlayerLeagueUnitEntry],
                              avatar: Seq[AvatarPart],
                              playerSeasonStats: PlayerSeasonStats,
-                             playerCharts: List[PlayerChartEntry]
+                             playerCharts: List[PlayerChartEntry],
+                             lastRecordedOn: Option[String] = None
                             )
 
 case class CurrentPlayerCharacteristics(position: String,
                                         salary: Long,
                                         tsi: Int,
                                         age: Int,
-                                        form: Int,
+                                        form: Option[Int],
                                         injuryLevel: Int,
-                                        experience: Int,
-                                        leaderShip: Int,
-                                        speciality: Int)
+                                        experience: Option[Int],
+                                        leaderShip: Option[Int],
+                                        speciality: Option[Int])
 
 object CurrentPlayerCharacteristics {
   implicit val jsonEncoder: JsonEncoder[CurrentPlayerCharacteristics] = DeriveJsonEncoder.gen[CurrentPlayerCharacteristics]

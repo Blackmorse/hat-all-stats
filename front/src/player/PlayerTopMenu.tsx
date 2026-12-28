@@ -11,7 +11,7 @@ const PlayerTopMenu = (props: {levelProps?: PlayerLevelDataProps}) => {
             content: props.levelProps?.leagueName()
         },
         {
-            href: "/league/" + props.levelProps?.leagueId() + "/divisionLevel/" + props.levelProps?.divisionLevel,
+            href: "/league/" + props.levelProps?.leagueId() + "/divisionLevel/" + props.levelProps?.divisionLevel(),
             content: props.levelProps?.divisionLevelName()
         },
         {
