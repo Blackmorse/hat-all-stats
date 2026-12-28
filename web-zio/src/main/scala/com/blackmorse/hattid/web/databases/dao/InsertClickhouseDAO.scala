@@ -5,6 +5,7 @@ import com.blackmorse.hattid.web.models.clickhouse.OauthTokenCh
 import io.github.gaelrenoux.tranzactio.DbException
 import io.github.gaelrenoux.tranzactio.anorm.tzio
 import zio.{ZIO, ZLayer, ZPool}
+import zio.json.*
 
 import java.sql.Connection
 
@@ -28,14 +29,16 @@ object InsertClickhouseDAO  {
     }
   }
 
-  def requestLogZio(routeTemplate: String): ZIO[ZPool[Nothing, Connection], DbException, Unit] = {
+  def requestLogZio(routeTemplate: String, params: Seq[(String, String)]): ZIO[ZPool[Nothing, Connection], DbException, Unit] = {
+    val (keys, values) = params.unzip
     ZIO.scoped {
       for {
         pool       <- ZIO.service[ZPool[Nothing, Connection]]
         connection <- pool.get
         _ <- tzio { implicit conn =>
-          SQL("INSERT INTO hattrick.request_log_buffer (event_time, url, keys, values) VALUES (now(), {url}, [], [])")
-            .on("url" -> routeTemplate)
+          SQL("""INSERT INTO hattrick.request_log_buffer (event_time, url, keys, values)
+                |SELECT now(), {url}, JSONExtract({keys}, 'Array(String)'), JSONExtract({values}, 'Array(String)')""".stripMargin)
+            .on("url" -> routeTemplate, "keys" -> keys.toJson, "values" -> values.toJson)
             .execute()
         }.provide(ZLayer.succeed(connection))
       } yield ()

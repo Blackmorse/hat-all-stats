@@ -32,13 +32,17 @@ object ZIOWebServer extends ZIOAppDefault {
   private val loggedRoutes = (routesSeq :+ unmatchedApi).map { route =>
     // Use only the server's route template; even a path segment can contain a secret.
     val path = route.routePattern.pathCodec.render
-    val logRequest = InsertClickhouseDAO.requestLogZio(path)
-      .catchAll(_ => ZIO.logWarning("Unable to write API request to ClickHouse"))
-
+    val logQuery = !path.startsWith("/api/oauth/") && route.routePattern != unmatchedApi.routePattern
     route
       .tapErrorZIO(e => ZIO.logError(e.toString))
       .handleError(_.toResponse)
-      .transform[HattidEnv](next => Handler.fromZIO(logRequest) *> next)
+      .transform[HattidEnv] { next =>
+        Handler.fromFunctionZIO[Request] { request =>
+          val params = if (logQuery) RequestLogQuery.safeParameters(request.url.queryParams) else Seq.empty
+          InsertClickhouseDAO.requestLogZio(path, params)
+            .catchAll(_ => ZIO.logWarning("Unable to write API request to ClickHouse"))
+        } *> next
+      }
   }
 
   val routes: Routes[HattidEnv, Nothing] = Routes(loggedRoutes.head, loggedRoutes.tail *)
