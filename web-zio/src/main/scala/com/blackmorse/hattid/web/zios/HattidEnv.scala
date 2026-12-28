@@ -3,6 +3,7 @@ package com.blackmorse.hattid.web.zios
 import com.blackmorse.hattid.web.donations.{BuyMeCoffeeConfig, DonationsService}
 import com.blackmorse.hattid.web.models.web.HattidError
 import com.blackmorse.hattid.web.oauth.{OauthCache, OauthService}
+import com.blackmorse.hattid.web.openai.OpenAILive
 import com.blackmorse.hattid.web.service.*
 import com.blackmorse.hattid.web.service.cache.{DivisionStrengthCache, DreamTeamCache, OverviewCache}
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
@@ -116,6 +117,7 @@ object HattidEnv {
       oauthServiceEnv <- oauthServiceLayer.build
       oauthCacheEnv <- oauthCacheLayer.build
       donationsEnv  <- donationsServiceLayer.build
+      openAIEnv     <- OpenAILive.make.build
     } yield {
       serverEnv ++
         chppClientEnv ++
@@ -135,7 +137,8 @@ object HattidEnv {
         dreamTeamCache ++
         oauthServiceEnv ++
         oauthCacheEnv ++
-        donationsEnv
+        donationsEnv ++
+        openAIEnv
     }
 
     res

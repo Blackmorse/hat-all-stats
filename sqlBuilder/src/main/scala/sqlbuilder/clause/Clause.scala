@@ -48,6 +48,8 @@ case class ClauseEntry(sqlBuilder: SqlBuilder) {
 
   def tsi: IntParameter = addParameter(IntParameter(sqlBuilder.parametersNumber, "tsi", this, sqlBuilder.name))
 
+  def requestToken: StringParameter = addParameter(StringParameter(sqlBuilder.parametersNumber, "request_token", this, sqlBuilder.name))
+
   def and(condition: String): ClauseEntry = {
     parameters += ConditionParameter(condition)
     this

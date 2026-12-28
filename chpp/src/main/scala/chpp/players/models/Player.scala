@@ -55,6 +55,28 @@ object PlayerPart extends BaseXmlMapper {
   ).mapN(apply)
 }
 
+case class PlayerSkills(staminaSkill: Int,
+                        keeperSkill: Int,
+                        playmakerSkill: Int,
+                        scorerSkill: Int,
+                        passingSkill: Int,
+                        wingerSkill: Int,
+                        defenderSkill: Int,
+                        setPiecesSkill: Int)
+
+object PlayerSkills extends BaseXmlMapper {
+  implicit val reader: XmlReader[PlayerSkills] = (
+    (__ \ "StaminaSkill").read[Int],
+    (__ \ "KeeperSkill").read[Int],
+    (__ \ "PlaymakerSkill").read[Int],
+    (__ \ "ScorerSkill").read[Int],
+    (__ \ "PassingSkill").read[Int],
+    (__ \ "WingerSkill").read[Int],
+    (__ \ "DefenderSkill").read[Int],
+    (__ \ "SetPiecesSkill").read[Int],
+  ).mapN(apply)
+}
+
 case class Player(playerPart: PlayerPart,
                   leagueGoals: Int,
                   cupGoals: Int,
@@ -71,7 +93,9 @@ case class Player(playerPart: PlayerPart,
                   capsU20: Int,
                   cards: Int,
                   injuryLevel: Option[Int],
-                  staminaSkill: Int,
+
+                  playerSkills: PlayerSkills,
+
                   trainerData: Option[TrainerData],
                   lastMatch: Option[LastMatch])
 
@@ -93,7 +117,9 @@ object Player extends BaseXmlMapper{
       (__ \ "CapsU20").read[Int],
       (__ \ "Cards").read[Int],
       (__ \ "InjuryLevel").read[Int].optional,
-      (__ \ "StaminaSkill").read[Int],
+
+      (__).read[PlayerSkills],
+
       (__ \ "TrainerData").read[TrainerData].optional,
       (__ \ "LastMatch").read[LastMatch].optional,
     ).mapN(apply)

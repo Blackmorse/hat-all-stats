@@ -5,15 +5,15 @@ import com.blackmorse.hattid.web.databases.dao.RestClickhouseDAO
 import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest
 import com.blackmorse.hattid.web.databases.requests.ClickhouseRequest.DBIO
 import com.blackmorse.hattid.web.models.clickhouse.OauthTokenCh
-import sqlbuilder.Select
+import sqlbuilder.{Select, SqlBuilder}
 
 object OauthTokensRequest extends ClickhouseRequest[OauthTokenCh] {
   override val rowParser: RowParser[OauthTokenCh] = OauthTokenCh.mapper
-  
-  def execute(requestToken: String): DBIO[Option[OauthTokenCh]] = wrapErrorsOpt {
+
+  def builder(requestToken: String): SqlBuilder = {
     import sqlbuilder.SqlBuilder.implicits._
 
-    val builder = Select(
+    Select(
       "request_token",
       "accessToken",
       "accessTokenSecret",
@@ -21,10 +21,12 @@ object OauthTokensRequest extends ClickhouseRequest[OauthTokenCh] {
       "user_id"
     ).from("hattrick.oauth_tokens")
       .where
-      .and(s"request_token = '$requestToken'")
+      .requestToken(requestToken)
       .orderBy("creation_time".desc)
       .limit(1)
-    
-    RestClickhouseDAO.executeSingleOptZIO(builder.sqlWithParameters().build, rowParser)
+  }
+
+  def execute(requestToken: String): DBIO[Option[OauthTokenCh]] = wrapErrorsOpt {
+    RestClickhouseDAO.executeSingleOptZIO(builder(requestToken).sqlWithParameters().build, rowParser)
   }
 }

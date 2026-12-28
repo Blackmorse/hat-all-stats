@@ -34,3 +34,6 @@ project/project/target
 target/
 .metals/
 web-zio/conf/configuration.conf
+
+embeddings/venv/
+__pycache__/

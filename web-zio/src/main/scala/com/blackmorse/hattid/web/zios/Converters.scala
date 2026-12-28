@@ -39,6 +39,19 @@ extension (req: Request)
   def stringParam(name: String): IO[BadRequestError, String] =
     ZIO.succeed(req.url.queryParams(name).mkString)
 
+  // Session token of the logged-in user, sent as "Authorization: Bearer <request_token>".
+  // A header keeps it out of URLs, so it doesn't end up in access logs and browser history
+  def sessionToken: IO[OauthRequestTokenDoesntExist.type, String] = {
+    val bearerPrefix = "Bearer "
+    ZIO.fromOption(
+      req.headers.get("Authorization")
+        .map(_.trim)
+        .filter(_.regionMatches(true, 0, bearerPrefix, 0, bearerPrefix.length))
+        .map(_.drop(bearerPrefix.length).trim)
+        .filter(_.nonEmpty)
+    ).orElseFail(OauthRequestTokenDoesntExist)
+  }
+
   def stringParamOpt(name: String): IO[Nothing, Option[String]] =
     if (req.url.queryParams(name).isEmpty) {
       ZIO.succeed(None)
