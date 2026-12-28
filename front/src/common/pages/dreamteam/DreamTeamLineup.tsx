@@ -14,6 +14,7 @@ interface Props<Player extends DreamTeamPlayer> {
     players: Player[];
     controls?: ReactNode;
     showCountryFlags?: boolean;
+    hideClubInfo?: boolean;
     uniquePlayers?: boolean;
     playerStat?: (player: Player) => ReactNode;
 }
@@ -24,7 +25,7 @@ function outfieldLine(size: number, wide: Role, central: Role): Role[] {
 }
 
 export default function DreamTeamLineup<Player extends DreamTeamPlayer>({
-    players, controls, showCountryFlags, uniquePlayers, playerStat,
+    players, controls, showCountryFlags, hideClubInfo, uniquePlayers, playerStat,
 }: Props<Player>) {
     const { t } = useTranslation();
     const [formation, setFormation] = useState(() => new Formation(4, 4, 2));
@@ -59,6 +60,7 @@ export default function DreamTeamLineup<Player extends DreamTeamPlayer>({
             <DreamTeamPlayerCard
                 dreamTeamPlayerPosition={{ player, position: t(`dream_team.${role}`) }}
                 showTeamCountryFlag={showCountryFlags}
+                hideClubInfo={hideClubInfo}
                 stat={player && playerStat?.(player)}
             />
         </Col>;
