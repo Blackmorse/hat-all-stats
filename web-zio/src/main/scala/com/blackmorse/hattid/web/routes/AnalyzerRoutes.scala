@@ -134,16 +134,16 @@ object AnalyzerRoutes {
       val firstMatchDetailsZIO = ZIO.serviceWithZIO[ChppService](_.matchDetails(firstMatchId))
       val secondMatchDetailsZIO = ZIO.serviceWithZIO[ChppService](_.matchDetails(secondMatchId))
 
-      firstMatchDetailsZIO <&> secondMatchDetailsZIO map { case (firstMatch, secondMatch) =>
+      (firstMatchDetailsZIO <&> secondMatchDetailsZIO).flatMap { case (firstMatch, secondMatch) =>
         val firstTeam = if (firstMatch.matc.homeTeam.teamId == firstTeamId) firstMatch.matc.homeTeam else firstMatch.matc.awayTeam
         val secondTeam = if (secondMatch.matc.homeTeam.teamId == secondTeamId) secondMatch.matc.homeTeam else secondMatch.matc.awayTeam
 
-        SingleMatch.fromHomeAwayTeams(
+        ZIO.serviceWithZIO[ChppService](_.withMatchLogos(SingleMatch.fromHomeAwayTeams(
           homeTeam = firstTeam,
           awayTeam = secondTeam,
           homeGoals = None,
           awayGoals = None,
-          matchId = None)
+          matchId = None)))
       }
     }).opt
   }

@@ -1,10 +1,9 @@
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {Col, Container, Row} from 'react-bootstrap'
 import { useTranslation } from 'react-i18next'
 import ExternalMatchLink from '../../common/links/ExternalMatchLink'
 import LeagueUnitLink from '../../common/links/LeagueUnitLink'
 import TeamLink from '../../common/links/TeamLink'
-import {getTeamLogo} from '../../rest/clients/TeamStatsClient'
 import SingleMatch from '../../rest/models/match/SingleMatch'
 import type TeamSortingKey from '../../rest/models/team/TeamSortingKey'
 import MatchSimulatorInfo from './MatchSimulatorInfo'
@@ -25,28 +24,28 @@ interface Props {
     }
 }
 
-const MatchTeamLogo = ({teamId}: {teamId: number}) => {
-    const [logoUrl, setLogoUrl] = useState<string>()
+const MatchTeamLogo = ({logo}: {logo?: string}) => {
+    const [failed, setFailed] = useState(false)
+    if (!logo || failed) return null
 
-    useEffect(() => {
-        if (teamId <= 0) return
-        let active = true
-        getTeamLogo(teamId).then(url => {
-            if (active) setLogoUrl(url)
-        })
-        return () => { active = false }
-    }, [teamId])
-
-    return logoUrl && <img className='d-block mx-auto mt-1' src={logoUrl} alt=''
-        width={48} height={48} style={{objectFit: 'contain'}} onError={() => setLogoUrl(undefined)}/>
+    let url: URL
+    try {
+        url = new URL(logo, 'https://www.hattrick.org')
+    } catch {
+        return null
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) return null
+    return <img className='d-block mx-auto mt-1' src={url.href} alt=''
+        width={48} height={48} style={{objectFit: 'contain'}} onError={() => setFailed(true)}/>
 }
 
 const TeamMatchInfo = (props: Props) => {
     const { t, i18n } = useTranslation()
     const { singleMatch, context } = props
     const loadStars = !!singleMatch.matchId && singleMatch.homeTeamId > 0 && singleMatch.awayTeamId > 0
-    const fetchedStars = useMatchStars(singleMatch, loadStars && !props.stars)
+    const fetchedStars = useMatchStars(singleMatch, loadStars && !props.stars, !singleMatch.logos)
     const stars = props.stars ?? fetchedStars
+    const logos = singleMatch.logos ?? fetchedStars?.logos
     
     return  <div>
         {context && <div className='d-flex flex-wrap justify-content-center gap-2 small text-secondary mb-3'>
@@ -68,7 +67,7 @@ const TeamMatchInfo = (props: Props) => {
         <Row className='mb-2'>
             <Col lg={5} className='text-center'>
                 <TeamLink id={singleMatch.homeTeamId} text={singleMatch.homeTeamName} forceRefresh={true}/>
-                <MatchTeamLogo key={singleMatch.homeTeamId} teamId={singleMatch.homeTeamId}/>
+                <MatchTeamLogo key={logos?.home} logo={logos?.home}/>
             </Col>
             <Col lg={2} className='text-center'>
                 {singleMatch.homeGoals} - {singleMatch.awayGoals} 
@@ -76,7 +75,7 @@ const TeamMatchInfo = (props: Props) => {
             </Col>
             <Col lg={5} className='text-center'>
                 <TeamLink id={singleMatch.awayTeamId} text={singleMatch.awayTeamName} forceRefresh={true}/>
-                <MatchTeamLogo key={singleMatch.awayTeamId} teamId={singleMatch.awayTeamId}/>
+                <MatchTeamLogo key={logos?.away} logo={logos?.away}/>
             </Col>
         </Row>
         <Container d-flex className='d-flex justify-content-center'>    

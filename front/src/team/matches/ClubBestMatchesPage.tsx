@@ -30,7 +30,7 @@ export default function ClubBestMatchesPage({ teamId, seasonOffset }: { teamId: 
                                 </strong>}
                             </Card.Header>
                             <Card.Body>
-                                {record ? <TeamMatchInfo singleMatch={toSingleMatch(record.teamMatch)}
+                                {record ? <TeamMatchInfo singleMatch={{ ...toSingleMatch(record.teamMatch), logos: record.logos }}
                                     stars={{ home: record.homeStars, away: record.awayStars }}
                                     context={{
                                         date: record.matchDate,

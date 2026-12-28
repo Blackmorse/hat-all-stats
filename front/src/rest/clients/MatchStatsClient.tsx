@@ -2,18 +2,20 @@ import ax from 'axios';
 import { LoadingEnum } from "../../common/enums/LoadingEnum";
 import { parseAxiosResponse } from '../Client';
 import SimilarMatchesStats from "../models/match/SimilarMatchesStats";
-import SingleMatch from "../models/match/SingleMatch";
+import SingleMatch, { type MatchLogos } from "../models/match/SingleMatch";
 
 const axios = ax.create({ baseURL: import.meta.env.VITE_HATTID_SERVER_URL })
 
 export interface MatchStars {
     home?: number;
     away?: number;
+    logos?: MatchLogos;
 }
 
-export async function getMatchStars(matchId: number, homeTeamId: number, awayTeamId: number, signal: AbortSignal) {
+export async function getMatchStars(matchId: number, homeTeamId: number, awayTeamId: number,
+    includeLogos: boolean, signal: AbortSignal) {
     const response = await axios.get<MatchStars>('/api/matches/stars', {
-        params: { matchId, homeTeamId, awayTeamId }, signal,
+        params: { matchId, homeTeamId, awayTeamId, includeLogos }, signal,
     });
     return response.data;
 }

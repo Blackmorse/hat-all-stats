@@ -1,4 +1,5 @@
 import type TeamMatch from '../match/TeamMatch';
+import type { MatchLogos } from '../match/SingleMatch';
 
 export default interface ClubBestMatch {
     category: 'bestMatch' | 'strongestOpponent' | 'surprisingWin';
@@ -8,4 +9,5 @@ export default interface ClubBestMatch {
     teamMatch: TeamMatch;
     homeStars?: number;
     awayStars?: number;
+    logos?: MatchLogos;
 }
