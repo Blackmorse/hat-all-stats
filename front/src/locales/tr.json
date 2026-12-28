@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "Yan menü",
+    "menu.close_sidebar": "Yan menüyü kapat",
+    "menu.browse_site": "Siteye göz at",
     "menu.club_history": "Kulüp efsaneleri",
     "club_best_matches.title": "Unutulmaz maçlar",
     "club_best_matches.bestMatch.title": "En iyi maç",

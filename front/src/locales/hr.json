@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "Bočni izbornik",
+    "menu.close_sidebar": "Zatvori bočni izbornik",
+    "menu.browse_site": "Pregledaj web-mjesto",
     "menu.club_history": "Legende kluba",
     "club_best_matches.title": "Nezaboravne utakmice",
     "club_best_matches.bestMatch.title": "Najbolja utakmica",

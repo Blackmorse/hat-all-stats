@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "Боковое меню",
+    "menu.close_sidebar": "Закрыть боковое меню",
+    "menu.browse_site": "Навигация по сайту",
     "menu.club_history": "Легенды клуба",
     "club_best_matches.title": "Запоминающиеся матчи",
     "club_best_matches.bestMatch.title": "Лучший матч",

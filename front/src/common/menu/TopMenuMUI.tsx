@@ -1,7 +1,7 @@
 import { useContext, type JSX } from 'react'
-import { AppBar, Box, Button, Chip, Container, Divider, IconButton, Link, Menu, MenuItem } from "@mui/material";
+import { Box, Button, Chip, Container, Divider, IconButton, Link, Menu, MenuItem } from "@mui/material";
 import { useState } from "react";
-import MenuIcon from '@mui/icons-material/Menu';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { AccountCircle } from '@mui/icons-material';
 import { UserContext } from '../../rest/models/UserContext';
 import { AuthContext } from '../../App';
@@ -85,7 +85,8 @@ const ChatbotLink = () => {
 	return <Button href='/chatbot' color="inherit"
 		sx={{
 			textTransform: 'none',
-			fontSize: '1.1rem',
+			fontSize: { xs: '0.875rem', md: '1.1rem' },
+			px: { xs: 0.5, md: 1 },
 			whiteSpace: 'nowrap',
 			gap: 0.75,
 			'&:hover': {
@@ -104,10 +105,16 @@ const ChatbotLink = () => {
 export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 	const { selectBox, links } = props;
 	const linksOriginalOrder = links;
+	const { t } = useTranslation();
 
 	const userContext = useContext(AuthContext);
 
 	const authPanel = <AuthPanel userContext={userContext} />
+	const logo = <Box sx={{ flex: { xs: '0 1 128px', md: '0 1 267px' }, minWidth: 0 }}>
+		<Link href='/about' sx={{ display: 'block' }}>
+			<img className='logo' src="/logo.png" alt="logo" style={{ display: 'block', width: '100%' }} />
+		</Link>
+	</Box>
 
 	const [anchorElNav, setAnchorElNav] = useState<null | HTMLElement>(null);
 
@@ -121,9 +128,7 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 
 	const arrow = <>&#8674;</>
 
-	return <AppBar position="static" sx={{ backgroundColor: '#0a720a' }}>
-
-		<Container maxWidth="xl" disableGutters>
+	return <Container maxWidth="xl" disableGutters>
 			<Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 2, alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
 				{linksOriginalOrder && linksOriginalOrder.map((link, index) => (<>
 					<Box sx={{ display: 'flex', alignItems: 'center', gap: 0 }}>
@@ -172,28 +177,23 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 						</Button>
 					})}
 				</Box>
-				<Box sx={{ marginLeft: 'auto' }}>
+				<Box sx={{ marginInlineStart: 'auto' }}>
 					<ChatbotLink />
 				</Box>
-				<Box
-					sx={{ height: 40 }}
-				>
-					<Link href='/about'>
-						<img className='logo' src="/logo.png" alt="logo" style={{ height: 40, marginLeft: 'auto' }} />
-					</Link>
-				</Box>
+				{logo}
 				{authPanel}
 			</Box>
 			<Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
 				<IconButton
 					size="large"
-					aria-label="account of current user"
+					aria-label={t('menu.browse_site')}
 					aria-controls="menu-appbar"
-					aria-haspopup="true"
+					aria-haspopup="menu"
+					aria-expanded={Boolean(anchorElNav)}
 					onClick={handleOpenNavMenu}
 					color="inherit"
 				>
-					<MenuIcon />
+					<ExpandMoreIcon />
 				</IconButton>
 				<Menu
 					id="menu-appbar"
@@ -234,18 +234,11 @@ export const TopMenuMUI = <Data extends object>(props: Props<Data>) => {
 					{selectBox}
 
 				</Menu>
-				<Box sx={{ marginLeft: 'auto' }}>
+				<Box sx={{ marginInlineStart: 'auto' }}>
 					<ChatbotLink />
 				</Box>
-				<Box
-					sx={{ height: 40 }}
-				>
-					<Link href='/about'>
-						<img className='logo' src="/logo.png" alt="logo" style={{ height: 40, marginLeft: 'auto' }} />
-					</Link>
-				</Box>
+				{logo}
 				{authPanel}
 			</Box>
 		</Container>
-	</AppBar >
 }

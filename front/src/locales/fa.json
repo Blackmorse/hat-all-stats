@@ -1,4 +1,7 @@
 {
+    "menu.sidebar": "منوی کناری",
+    "menu.close_sidebar": "بستن منوی کناری",
+    "menu.browse_site": "مرور سایت",
     "menu.club_history": "اسطوره‌های باشگاه",
     "club_best_matches.title": "مسابقات به‌یادماندنی",
     "club_best_matches.bestMatch.title": "بهترین مسابقه",
