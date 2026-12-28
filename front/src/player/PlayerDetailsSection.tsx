@@ -1,246 +1,96 @@
-import { Col, Row, Card } from "react-bootstrap"
-import {useTranslation} from "react-i18next"
-import CountryImage from "../common/elements/CountryImage"
-import PlayerAvatar from "../common/elements/PlayerAvatar"
-import Mappings from "../common/enums/Mappings"
-import { PagesEnum } from "../common/enums/PagesEnum"
-import {ageFormatter, injuryFormatter, salaryFormatter, stringSalaryFormatter} from "../common/Formatters"
-import LeagueLink from "../common/links/LeagueLink"
-import LeagueUnitLink from "../common/links/LeagueUnitLink"
-import TeamLink from "../common/links/TeamLink"
-import ExecutableComponent, {StateAndRequest} from "../common/sections/HookExecutableComponent"
-import {playerDetails} from "../rest/Client"
-import PlayerDetails from "../rest/models/player/PlayerDetails"
-import PlayerHistoryChart from "./PlayerHistoryChart"
-import PlayerLevelDataProps from "./PlayerLevelDataProps"
+import { Box, Paper, Stack, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import PlayerAvatar from '../common/elements/PlayerAvatar'
+import Mappings from '../common/enums/Mappings'
+import { ageFormatter, injuryFormatter, salaryFormatter } from '../common/Formatters'
+import ExecutableComponent from '../common/sections/HookExecutableComponent'
+import { playerDetails } from '../rest/Client'
+import type PlayerDetails from '../rest/models/player/PlayerDetails'
+import PlayerHistoryChart from './PlayerHistoryChart'
+import { PlayerSeasonTable, PlayerTransferTable } from './PlayerHistoryTables'
+import type PlayerLevelDataProps from './PlayerLevelDataProps'
 
+function PlayerProfile({ player, playerProps }: { player: PlayerDetails; playerProps: PlayerLevelDataProps }) {
+    const { t, i18n } = useTranslation()
+    const { age, position, speciality, experience, form, injuryLevel, tsi, salary } = player.currentPlayerCharacteristics
+    const language = i18n.resolvedLanguage || 'en'
+    const positionKey = Mappings.roleToTranslationMap.get(position)
+    const characteristics: [string, ReactNode][] = [
+        ['table.age', ageFormatter(age)],
+        ['table.position', positionKey ? t(positionKey) : '—'],
+        ['player.speciality', playerProps.specialityTranslation(language, speciality)],
+        ['player.experience', playerProps.skillLevelTranslation(language, experience)],
+        ['player.form', playerProps.skillLevelTranslation(language, form)],
+        ['table.injury', injuryFormatter(injuryLevel)],
+        ['table.tsi', salaryFormatter(tsi)],
+        ['table.salary', <>{salaryFormatter(salary, playerProps.currencyRate())} {playerProps.currency()}</>],
+    ]
 
-const PlayerDetailsSection = (props: {playerProps: PlayerLevelDataProps}) => {
-    const [t, i18n] = useTranslation() 
-
-    const content = (stateAndRequest: StateAndRequest<number, PlayerDetails | undefined>) => {
-        if (stateAndRequest.currentState === undefined) return <></>
-        return  <Card className='mt-3 shadow'>
-        <Card.Header className='lead'>{t(PagesEnum.PLAYER_DETAILS)}</Card.Header>
-        <Card.Body className='d-flex flex-column'>
-            <Row className='align-items-center row'>
-                <Col lg={5} md={12}>
-                    <div className='d-flex flex-row'>
-                        <div className='mx-4'>
-                            <PlayerAvatar parts={stateAndRequest.currentState.avatar} />
-                        </div>
-                        <Col>
-                            <table style={{maxWidth: '220px'}} className='small-font border border-1 bg-light shadow-sm border-secondary overflow-visible m-2 table'>
-                                <tr>
-                                    <td>{t('table.age')}</td>
-                                    <td className='text-center'>{ageFormatter(stateAndRequest.currentState.currentPlayerCharacteristics.age)}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('player.experience')}</td>
-                                    <td className='text-center'>{props.playerProps.skillLevelTranslation(i18n.resolvedLanguage || 'en', stateAndRequest.currentState.currentPlayerCharacteristics.experience)}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('table.tsi')}</td>
-                                    <td className='text-center'>{salaryFormatter(stateAndRequest.currentState.currentPlayerCharacteristics.tsi)}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('table.salary')}</td>
-                                    <td className='text-center'>{salaryFormatter(stateAndRequest.currentState.currentPlayerCharacteristics.salary, props.playerProps.currencyRate())} {props.playerProps.currency()}</td>
-                                </tr>
-                            </table>
-                            <table style={{maxWidth: '220px'}} className='col small-font border border-1 bg-light shadow-sm border-secondary overflow-visible m-2 table'>
-                                <tr>
-                                    <td>{t('player.form')}</td>
-                                    <td className='text-center'>{props.playerProps.skillLevelTranslation(i18n.resolvedLanguage || 'en', stateAndRequest.currentState.currentPlayerCharacteristics.form)}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('player.speciality')}</td>
-                                    <td className='text-center'>{props.playerProps.specialityTranslation(i18n.resolvedLanguage || 'en', stateAndRequest.currentState.currentPlayerCharacteristics.speciality)}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('table.position')}</td>
-                                    <td className='text-center'>{i18n.t(Mappings.roleToTranslationMap.get(stateAndRequest.currentState.currentPlayerCharacteristics.position) || '')}</td>
-                                </tr>
-                                <tr>
-                                    <td>{t('table.injury')}</td>
-                                    <td className='text-center'>{injuryFormatter(stateAndRequest.currentState.currentPlayerCharacteristics.injuryLevel)}</td>
-                                </tr>
-                            </table>
-                        </Col>
-                    </div>
-                </Col>
-                <Col lg={4}>
-                    <table  className='col small-font border border-1 bg-light shadow-sm border-secondary overflow-visible m-2 table'>
-                        <thead>
-                            <th>{t('filter.season')}</th>
-                            <th>{t('table.league')}</th>
-                            <th>{t('player.cup')}</th>
-                            <th>{t('dream_team.total')}</th>
-                            <th>{t('player.yellow')}</th>
-                            <th>{t('player.red')}</th>
-                            <th>{t('menu.matches')}</th>
-                            <th>{t('player.minutes')}</th>
-                        </thead>
-                        <tbody>
-                            {stateAndRequest.currentState?.playerSeasonStats.entries.map((entry, index) => 
-                                <tr key={`stats-${index}`}>
-                                    <td className='text-center'>{entry.season + props.playerProps.seasonOffset()}</td>
-                                    <td className='text-center'>{entry.leagueGoals}</td>
-                                    <td className='text-center'>{entry.cupGoals}</td>
-                                    <td className='text-center'>{entry.allGoals}</td>
-                                    <td className='text-center'>{entry.yellowCards}</td>
-                                    <td className='text-center'>{entry.redCards}</td>
-                                    <td className='text-center'>{entry.matches}</td>
-                                    <td className='text-center'>{salaryFormatter(entry.playedMinutes)}</td>
-                                </tr>
-                            )}
-
-                        </tbody>
-                        <tfoot>
-                            <tr className='table-active'>
-                                <td>Total</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalLeagueGoals}</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalCupGoals}</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalAllGoals}</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalYellowCards}</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalRedCard}</td>
-                                <td className='text-center'>{stateAndRequest.currentState?.playerSeasonStats.totalMatches}</td>
-                                <td className='text-center'>{salaryFormatter(stateAndRequest.currentState?.playerSeasonStats.totalPlayedMinutes)}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </Col>
-
-            </Row>
-        <div>
-
-        {(stateAndRequest.currentState?.playerLeagueUnitHistory.length === 0)? <></> :
-        <table className='small-font border border-1 bg-light shadow-sm border-secondary overflow-visible mt-2 table'>
-            <thead>
-                <th></th>
-                <th></th>
-                <th className='text-center'>{t('table.team')}</th>
-                <th></th>
-                <th></th>
-                <th></th>
-                <th className='text-center'>{t('table.team')}</th>
-                <th></th>
-                <th className='text-center'>{t('table.age')}</th>
-                <th className='text-center'>{t('table.tsi')}</th>
-                <th className='text-center'>{t('table.salary')}</th>
-            </thead>
-            <tbody>
-                {stateAndRequest.currentState?.playerLeagueUnitHistory.map((entry, index) =>
-                <tr key={`history-${index}`}>
-                    <td>{entry.season + props.playerProps.seasonOffset()} ({entry.round})</td>
-                    <td>
-                        <LeagueLink id={entry.fromLeagueId} text={
-                            <CountryImage text={props.playerProps.countriesMap().get(entry.fromLeagueId)} countryId={entry.fromLeagueId}/>
-                            } 
-                        />
-                    </td>
-                    <td className='text-center align-middle'>
-                        <TeamLink 
-                            id={entry.fromTeamId}
-                            text={entry.fromTeamName}
-                        />
-                    </td>
-                    <td className='text-center'>
-                        <LeagueUnitLink
-                            id={entry.fromLeagueUnitId}
-                            text={entry.fromLeagueUnitName}
-                        />
-                    </td>
-                    <td className='text-center'>{'->'}</td>
-                    <td className='text-center'>
-                        <LeagueUnitLink
-                            id={entry.toLeagueUnitId}
-                            text={entry.toLeagueUnitName}
-                        />
-                    </td>
-                    <td className='text-center align-middle'>
-                        <TeamLink
-                            id={entry.toTeamId}
-                            text={entry.toTeamName}
-                        />
-                    </td>
-                    <td>
-                        <LeagueLink id={entry.toLeagueId} text={
-                            <CountryImage text={props.playerProps.countriesMap().get(entry.toLeagueId)} countryId={entry.toLeagueId}/>
-                            }
-                        />
-                    </td>
-                    <td className='text-center'>{ageFormatter(entry.age)}</td>
-                    <td className='text-center'>{salaryFormatter(entry.tsi)}</td>
-                    <td className='text-center'>{salaryFormatter(entry.salary, props.playerProps.currencyRate())} {props.playerProps.currency()}</td>
-                </tr>)}
-            </tbody>
-        </table>}
-
-
-        </div>
-        <Row>
-            <Col lg={5} style={{width: '500px'}}>
-                <PlayerHistoryChart history={stateAndRequest.currentState?.playerCharts} 
-                    title='TSI'
-                    chartLines={[{
-                        valueFunc: pce => pce.tsi,
-                        formatter: stringSalaryFormatter,
-                        title: 'TSI',
-                        color :'green'
-                    }]}
-                />            
-            </Col>
-            <Col lg={5} style={{width: '500px'}}>
-                <PlayerHistoryChart history={stateAndRequest.currentState?.playerCharts}
-                    title={t('table.salary') + ', ' + props.playerProps.currency()}
-                    chartLines={[{
-                        valueFunc: pce => pce.salary,
-                        formatter: value => stringSalaryFormatter(value, props.playerProps.currencyRate()),
-                        title: t('table.salary') + ' ,' + props.playerProps.currency(),
-                        color: 'green'
-                    }]}
-                />
-            </Col>
-
-            <Col lg={5} style={{width: '500px'}}>
-                <PlayerHistoryChart history={stateAndRequest.currentState?.playerCharts.filter(x => x.rating !== 0)}
-                    title={t('table.rating')}
-                    chartLines={[
-                    {
-                        valueFunc: pce => pce.rating,
-                        formatter: n => (n / 10).toString(),
-                        title: t('table.rating'),
-                        color: 'green'
-                    }
-                    ]}
-                />
-            </Col>
-            <Col lg={5}  style={{width: '500px'}}>
-                <PlayerHistoryChart history={stateAndRequest.currentState?.playerCharts.filter(x => x.ratingEndOfMatch !== 0)}
-                    title={t('table.rating_end_of_match')}
-                    chartLines={[
-                    {
-                        valueFunc: pce => pce.ratingEndOfMatch,
-                        formatter: n => (n / 10).toString(),
-                        title: t('table.rating_end_of_match'),
-                        color: 'green'
-                    }
-                    ]}
-                />
-            </Col>
-        </Row>
-        </Card.Body>
-        </Card>
-    }
-
-    return <ExecutableComponent<number, PlayerDetails | undefined>
-        executeRequest={playerDetails} 
-        responseToState={response => response}
-        initialRequest={props.playerProps.playerId()}
-        content={content}
-        sectionTitle={playerDetails => (playerDetails === undefined) ? '' : playerDetails.firstName + ' ' + playerDetails.lastName}
-    />
+    return <Paper component="header" variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
+            <PlayerAvatar parts={player.avatar} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="overline" color="text.secondary">{t('player.player_details')}</Typography>
+                <Typography component="h1" variant="h4" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
+                    {player.firstName} {player.lastName}
+                </Typography>
+                <Box component="dl" sx={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8rem), 1fr))',
+                    gap: 1,
+                    m: 0,
+                }}>
+                    {characteristics.map(([label, value]) => <Box key={label} sx={{
+                        bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1, overflowWrap: 'anywhere',
+                    }}>
+                        <Typography component="dt" variant="caption" color="text.secondary">{t(label)}</Typography>
+                        <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 600 }}>{value}</Typography>
+                    </Box>)}
+                </Box>
+            </Box>
+        </Stack>
+    </Paper>
 }
 
-export default PlayerDetailsSection
+export default function PlayerDetailsSection({ playerProps }: { playerProps: PlayerLevelDataProps }) {
+    const { t } = useTranslation()
+    const currency = playerProps.currency()
+    const rate = playerProps.currencyRate()
+
+    return <Box sx={{
+        my: 2,
+        '& .blur': { position: 'static', height: 'auto', background: 'none' },
+        '& .blur_loader': { position: 'static', transform: 'none' },
+    }}>
+        <ExecutableComponent<number, PlayerDetails, PlayerDetails | undefined>
+            key={playerProps.playerId()}
+            executeRequest={playerDetails}
+            responseToState={response => response}
+            initialRequest={playerProps.playerId()}
+            content={({ currentState: player }) => player ? <Stack spacing={2.5}>
+                <PlayerProfile player={player} playerProps={playerProps} />
+                <PlayerSeasonTable stats={player.playerSeasonStats} seasonOffset={playerProps.seasonOffset()} />
+                {player.playerLeagueUnitHistory.length > 0 &&
+                    <PlayerTransferTable history={player.playerLeagueUnitHistory} playerProps={playerProps} />}
+                <Box component="section">
+                    <Typography component="h2" variant="h6" sx={{ mb: 1.5 }}>
+                        {t('player.performance_history')}
+                    </Typography>
+                    <Box sx={{
+                        display: 'grid', gap: 2,
+                        gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' },
+                    }}>
+                        <PlayerHistoryChart title={t('table.tsi')} history={player.playerCharts} value={entry => entry.tsi} />
+                        <PlayerHistoryChart title={`${t('table.salary')} (${currency})`} history={player.playerCharts}
+                            value={entry => Math.floor(entry.salary / rate)} />
+                        <PlayerHistoryChart title={t('table.rating')} history={player.playerCharts}
+                            value={entry => entry.rating === 0 ? undefined : entry.rating / 10} />
+                        <PlayerHistoryChart title={t('table.rating_end_of_match')} history={player.playerCharts}
+                            value={entry => entry.ratingEndOfMatch === 0 ? undefined : entry.ratingEndOfMatch / 10} />
+                    </Box>
+                </Box>
+            </Stack> : <></>}
+        />
+    </Box>
+}

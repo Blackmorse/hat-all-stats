@@ -1,0 +1,124 @@
+import {
+    Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow, Typography,
+} from '@mui/material'
+import { useId, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import CountryImage from '../common/elements/CountryImage'
+import { ageFormatter, salaryFormatter } from '../common/Formatters'
+import LeagueLink from '../common/links/LeagueLink'
+import LeagueUnitLink from '../common/links/LeagueUnitLink'
+import TeamLink from '../common/links/TeamLink'
+import type PlayerDetails from '../rest/models/player/PlayerDetails'
+import type PlayerLevelDataProps from './PlayerLevelDataProps'
+
+function HistoryTable({ title, minWidth, children }: { title: string; minWidth: number; children: ReactNode }) {
+    const titleId = useId()
+
+    return <Paper component="section" variant="outlined" sx={{ borderRadius: 2, minWidth: 0 }}>
+        <Typography id={titleId} component="h2" variant="h6" sx={{ px: 2, py: 1.5 }}>{title}</Typography>
+        <TableContainer role="region" aria-labelledby={titleId} tabIndex={0} sx={{ borderRadius: 'inherit' }}>
+            <Table aria-labelledby={titleId} sx={{
+                minWidth,
+                fontVariantNumeric: 'tabular-nums',
+                '& .MuiTableCell-root': { px: 1.5, py: 1.25 },
+                '& .MuiTableCell-head, & .MuiTableCell-footer': {
+                    bgcolor: 'action.hover', color: 'text.primary', fontWeight: 700, fontSize: '0.875rem',
+                },
+                '& tfoot tr:last-child > *, & tbody:last-child tr:last-child > *': { borderBottom: 0 },
+            }}>
+                {children}
+            </Table>
+        </TableContainer>
+    </Paper>
+}
+
+const seasonColumns = ['player.league_goals', 'player.cup_goals', 'player.total_goals', 'player.yellow_cards',
+    'player.red_cards', 'menu.matches', 'player.minutes']
+
+export function PlayerSeasonTable({ stats, seasonOffset }: {
+    stats: PlayerDetails['playerSeasonStats']; seasonOffset: number;
+}) {
+    const { t, i18n } = useTranslation()
+    const number = new Intl.NumberFormat(i18n.resolvedLanguage)
+
+    return <HistoryTable title={t('player.season_stats')} minWidth={620}>
+        <TableHead>
+            <TableRow>
+                <TableCell scope="col">{t('filter.season')}</TableCell>
+                {seasonColumns.map(column => <TableCell key={column} align="right" scope="col">{t(column)}</TableCell>)}
+            </TableRow>
+        </TableHead>
+        <TableBody>
+            {stats.entries.length === 0 &&
+                <TableRow><TableCell colSpan={8}>{t('player.no_history')}</TableCell></TableRow>}
+            {[...stats.entries].reverse().map(entry => <TableRow key={entry.season} hover>
+                <TableCell component="th" scope="row" sx={{ fontWeight: 600 }}>{entry.season + seasonOffset}</TableCell>
+                {[entry.leagueGoals, entry.cupGoals, entry.allGoals, entry.yellowCards, entry.redCards,
+                    entry.matches, entry.playedMinutes].map((value, index) =>
+                    <TableCell key={seasonColumns[index]} align="right">{number.format(value)}</TableCell>)}
+            </TableRow>)}
+        </TableBody>
+        <TableFooter>
+            <TableRow>
+                <TableCell component="th" scope="row">{t('dream_team.total')}</TableCell>
+                {[stats.totalLeagueGoals, stats.totalCupGoals, stats.totalAllGoals, stats.totalYellowCards,
+                    stats.totalRedCard, stats.totalMatches, stats.totalPlayedMinutes].map((value, index) =>
+                    <TableCell key={seasonColumns[index]} align="right">{number.format(value)}</TableCell>)}
+            </TableRow>
+        </TableFooter>
+    </HistoryTable>
+}
+
+function TransferClub({ leagueId, country, teamId, teamName, unitId, unitName }: {
+    leagueId: number; country?: string; teamId: number; teamName: string; unitId: number; unitName: string;
+}) {
+    return <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'baseline' }}>
+        {leagueId > 0 && <LeagueLink id={leagueId} text={<CountryImage countryId={leagueId} text={country} />} />}
+        <Box sx={{ overflowWrap: 'anywhere' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}><TeamLink id={teamId} text={teamName} /></Typography>
+            <Typography variant="caption"><LeagueUnitLink id={unitId} text={unitName} /></Typography>
+        </Box>
+    </Stack>
+}
+
+export function PlayerTransferTable({ history, playerProps }: {
+    history: PlayerDetails['playerLeagueUnitHistory']; playerProps: PlayerLevelDataProps;
+}) {
+    const { t } = useTranslation()
+    const countries = playerProps.countriesMap()
+
+    return <HistoryTable title={t('player.transfer_history')} minWidth={680}>
+        <TableHead>
+            <TableRow>
+                <TableCell scope="col">{t('player.season_round')}</TableCell>
+                <TableCell scope="col">{t('player.from_club')}</TableCell>
+                <TableCell scope="col">{t('player.to_club')}</TableCell>
+                <TableCell align="right" scope="col">{t('table.age')}</TableCell>
+                <TableCell align="right" scope="col">{t('table.tsi')}</TableCell>
+                <TableCell align="right" scope="col">{t('table.salary')}</TableCell>
+            </TableRow>
+        </TableHead>
+        <TableBody>
+            {history.map((entry, index) => <TableRow key={index} hover>
+                <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
+                    {entry.season + playerProps.seasonOffset()} · {entry.round}
+                </TableCell>
+                <TableCell>
+                    <TransferClub leagueId={entry.fromLeagueId} country={countries.get(entry.fromLeagueId)}
+                        teamId={entry.fromTeamId} teamName={entry.fromTeamName}
+                        unitId={entry.fromLeagueUnitId} unitName={entry.fromLeagueUnitName} />
+                </TableCell>
+                <TableCell>
+                    <TransferClub leagueId={entry.toLeagueId} country={countries.get(entry.toLeagueId)}
+                        teamId={entry.toTeamId} teamName={entry.toTeamName}
+                        unitId={entry.toLeagueUnitId} unitName={entry.toLeagueUnitName} />
+                </TableCell>
+                <TableCell align="right">{ageFormatter(entry.age)}</TableCell>
+                <TableCell align="right">{salaryFormatter(entry.tsi)}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    {salaryFormatter(entry.salary, playerProps.currencyRate())} {playerProps.currency()}
+                </TableCell>
+            </TableRow>)}
+        </TableBody>
+    </HistoryTable>
+}
