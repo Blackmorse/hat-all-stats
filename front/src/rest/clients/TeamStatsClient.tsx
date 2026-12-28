@@ -13,6 +13,7 @@ import type TeamOverviewHeader from '../models/team/TeamOverviewHeader';
 import type TeamStrengthRadar from '../models/team/TeamStrengthRadar';
 import type { HallOfFameEntry } from '../models/team/HallOfFame';
 import type ClubDreamTeamCandidate from '../models/team/ClubDreamTeamCandidate';
+import type { ClubDreamTeamCategory } from '../models/team/ClubDreamTeamCandidate';
 import type ClubBestMatch from '../models/team/ClubBestMatch';
 
 
@@ -73,9 +74,9 @@ export function getClubBestMatches(teamId: number,
         .catch(() => callback(LoadingEnum.ERROR))
 }
 
-export function getClubDreamTeam(teamId: number,
+export function getClubDreamTeam(teamId: number, dreamTeamType: ClubDreamTeamCategory,
         callback: (loading: LoadingEnum, candidates?: ClubDreamTeamCandidate[]) => void) {
-    axios.get<ClubDreamTeamCandidate[]>(`/api/team/${teamId}/dreamTeam`)
+    axios.get<ClubDreamTeamCandidate[]>(`/api/team/${teamId}/dreamTeam`, { params: { dreamTeamType } })
         .then(response => parseAxiosResponse(response, callback))
         .catch(() => callback(LoadingEnum.ERROR))
 }

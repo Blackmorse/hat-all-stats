@@ -6,7 +6,7 @@ import com.blackmorse.hattid.web.databases.requests.matchdetails.{ClubBestMatche
 import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
 import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPlayerSnapshotsRequest
 import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
-import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate}
+import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate, ClubDreamTeamType}
 import com.blackmorse.hattid.web.databases.requests.teamdetails.{FoundingCountsRequest, TeamsCreatedSameTimeRequest}
 import com.blackmorse.hattid.web.databases.requests.teamrankings.{CompareTeamRankingsRequest, TeamRankingsRequest, TeamStrengthCounts, TeamStrengthCountsRequest}
 import com.blackmorse.hattid.web.models.clickhouse.TeamRankings
@@ -60,9 +60,9 @@ class TeamsService{
       }
     } yield withStars
 
-  def clubDreamTeam(teamId: Long): ZIO[ChppService & ClickhousePool, HattidError, List[ClubDreamTeamCandidate]] =
+  def clubDreamTeam(teamId: Long, dreamTeamType: ClubDreamTeamType): ZIO[ChppService & ClickhousePool, HattidError, List[ClubDreamTeamCandidate]] =
     for {
-      candidates <- ClubDreamTeamRequest.execute(teamId)
+      candidates <- ClubDreamTeamRequest.execute(teamId, dreamTeamType)
       chppService <- ZIO.service[ChppService]
       avatars <- if candidates.isEmpty || !teamId.isValidInt then ZIO.succeed(Map.empty[Long, Seq[AvatarPart]])
                  else chppService.getTeamAvatars(teamId.toInt).orElseSucceed(Map.empty)

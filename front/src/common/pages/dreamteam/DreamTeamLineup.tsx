@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
-import type DreamTeamPlayer from '../../../rest/models/player/DreamTeamPlayer';
+import type { DreamTeamCardPlayer } from '../../../rest/models/player/DreamTeamPlayer';
 import { ratingFormatter } from '../../Formatters';
 import FormationSelector, { Formation } from '../../selectors/FormationSelector';
 import DreamTeamPlayerCard from './DreamTeamPlayerCard';
@@ -10,7 +10,7 @@ type Role = 'keeper' | 'wingback' | 'defender' | 'midfielder' | 'forward' | 'win
 
 const substituteRoles: Role[] = ['keeper', 'wingback', 'defender', 'midfielder', 'forward', 'winger'];
 
-interface Props<Player extends DreamTeamPlayer> {
+interface Props<Player extends DreamTeamCardPlayer> {
     players: Player[];
     controls?: ReactNode;
     showCountryFlags?: boolean;
@@ -24,7 +24,7 @@ function outfieldLine(size: number, wide: Role, central: Role): Role[] {
     return [wide, ...Array<Role>(size - 2).fill(central), wide];
 }
 
-export default function DreamTeamLineup<Player extends DreamTeamPlayer>({
+export default function DreamTeamLineup<Player extends DreamTeamCardPlayer>({
     players, controls, showCountryFlags, hideClubInfo, uniquePlayers, playerStat,
 }: Props<Player>) {
     const { t } = useTranslation();

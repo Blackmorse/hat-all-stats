@@ -15,7 +15,10 @@ vi.mock('react-i18next', async importOriginal => ({
     useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'en' } }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+});
 
 const keeper: DreamTeamPlayer = {
     playerSortingKey: {
@@ -26,26 +29,28 @@ const keeper: DreamTeamPlayer = {
     round: 1, role: 'keeper', rating: 8, ratingEndOfMatch: 8,
 };
 
-test('all three All-Time Dream Team modes hide club and series links', () => {
+test('loads only the selected All-Time Dream Team mode and hides club and series links', () => {
     const categories: ClubDreamTeamCategory[] = ['performers', 'goalMachines', 'legends'];
-    vi.mocked(getClubDreamTeam).mockImplementation((_teamId, callback) => {
-        callback(LoadingEnum.OK, categories.map((category, index) => ({
-            category, value: 8, avatar: [],
+    vi.mocked(getClubDreamTeam).mockImplementation((_teamId, category, callback) => {
+        callback(LoadingEnum.OK, [{
+            value: 8, avatar: [],
             player: {
                 ...keeper,
-                playerSortingKey: { ...keeper.playerSortingKey, lastName: category, playerId: index + 1 },
+                playerSortingKey: { ...keeper.playerSortingKey, lastName: category },
             },
-        })));
+        }]);
     });
 
     render(<ClubDreamTeam teamId={2} />);
     const modeSelector = screen.getByRole('combobox', { name: 'club_dream_team.ranking' });
     for (const category of categories) {
-        fireEvent.change(modeSelector, { target: { value: category } });
+        if (category !== 'performers') fireEvent.change(modeSelector, { target: { value: category } });
         expect(screen.getByRole('link', { name: `Alex ${category}` })).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'Example Club' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'IV.42' })).toBeNull();
     }
+    expect(vi.mocked(getClubDreamTeam).mock.calls.map(([teamId, category]) => [teamId, category]))
+        .toEqual(categories.map(category => [2, category]));
 });
 
 test('the shared Dream Team lineup shows club and series links by default', () => {
