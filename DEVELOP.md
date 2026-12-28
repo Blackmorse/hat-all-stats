@@ -1,133 +1,167 @@
-# Project structure
-There are following subprojects:
- - Web
- - Loader
- - Front
- - Common
- - Ansible
-
-Also, project heavily depends on [hattrick-java-api](https://github.com/Blackmorse/hattrick-java-api) - Java library for interacting with CHPP Hattrick API.
-
-## Database
-Only [ClickHouse](https://clickhouse.tech) NoSQL OLAP database is used in this project. It is impossible to run the project without ClickHouse.
-
-## Subprojects
-### 1. Web
-Web-application written in Scala. For building sbt is used. For front it uses Twirl templates, but it's currently being shifted towards providing only REST Api and extracting front to React (Front subproject). 
-Web uses ClickHouse in read-only mode.
-
-### 2. Loader
-Loader loads all the data to the ClickHouse. Written in Java, also uses Spring Boot, JavaRX and gradle.
-
-### 3. Front
-Currently, under developments. React + Typescript are used. Eventually, this subproject will be responsible for dynamic content displaying which will unveil a lot of UI capabilities.
-
-### 4. Common
-Common code to avoid duplicates between Web and Loader.
-
-### 5. Ansible
-Tools for automatic applications deployment.
-
-## hattrick-java-api
-<b>hattrick-java-api</b> is a separated project which is just a Java wrapper for CHPP REST API.
-
-
-# Building the project
+# Developing Hattid
 
 ## Prerequisites
-  - Java (11 or 14 version, I use OpenJDK 11)
-  - Scala 2.12
-  - Build tools: gradle, maven, sbt (latest versions)
-  - Docker 
 
-## Installing dependencies
+- JDK 21 and sbt. The build pins sbt 1.9.0 and Scala 3.7.4.
+- Node.js 24 (the frontend image uses Node 24) and npm.
+- Docker with the Compose plugin for a local ClickHouse instance, or an
+  existing ClickHouse instance with the `hattrick` schema.
+- Hattrick CHPP OAuth credentials for the API and loader. The API fetches
+  translations from CHPP at startup, even when using local sample data.
 
-First, you need to build and install dependencies to your local repository. 
+## Run locally
 
-### Common
-```
-cd common  
-gradle publishToMavenLocal
-```
+### 1. Start ClickHouse
 
-### hattrick-java-api
+From the repository root:
 
-```
-git clone https://github.com/Blackmorse/hattrick-java-api.git
-cd hattrick-java-api
-mvn install
+```sh
+docker compose up -d hattrick-clickhouse
 ```
 
-## ClickHouse
-If you are using Linux you can easily install ClickHouse on your machine with instructions from [documentation](https://clickhouse.tech/docs/en/getting-started/install/)
+This exposes ClickHouse on port `8123`. Use the local `CLICKHOUSE_USER` and
+`CLICKHOUSE_PASSWORD` from [`docker-compose.yml`](docker-compose.yml). The
+container applies the SQL in [`sql/init_scripts/`](sql/init_scripts/) on first
+initialization. The other Compose services still reference the retired web and
+frontend setup; start the API and frontend separately as shown below.
 
-It is strongly advised to use Docker. You can find the ClickHouse container container [here](https://hub.docker.com/r/yandex/clickhouse-server/). Please, can use the latest Docker version (in production I use <i>20.4</i>, for local development - <i>20.6</i>).
+The repository includes a small historical dataset. The seed script uses the
+default ClickHouse account, so with the Compose credentials you may see
+authentication errors from that script. Once ClickHouse has finished starting,
+run it with the configured account:
 
-Follow 3 steps below to configure docker image:
- - Publish port 8123 to use official [ClickHouse JDBC driver](https://github.com/ClickHouse/clickhouse-jdbc)
- - Mount volume `/var/lib/clickhouse/` to avoid loosing data after container restart
- - create database `hattrick` with schema from `sql/init_scripts/`
-
- You can use next command to create a docker container:
-
- ```
-docker run  --name hattrick-clickhouse-server --ulimit nofile=262144:262144 -v <path_to_repo>/sql/init_scripts:/docker-entrypoint-initdb.d -p 8123:8123 -v <volume_location>:/var/lib/clickhouse/  yandex/clickhouse-server
- ```
-
- - `<path_to_repo>` - absolute path to place where you have cloned repo. Docker likes absolute paths. At Linux I just use `$(pwd)` when running from repo directory
- - `<volume_location>` - just any path at your local system, docker will mount ClickHouse files here. 
-
- To connect to server container by `clickhouse-client` you can also use docker container:
- ```
-docker run -it --rm --link hattrick-clickhouse-server:clickhouse-server yandex/clickhouse-client --host hattrick-clickhouse-server
- ```
-
-## Loader
-To start using Web you need to have data at ClickHouse. You should populate it using the Loader.
-
-### Configure 
-Copy `ansible/install-loader/templates/application.yml.j2` to `loader/src/main/resources/` and rename it to `application.yml`.
-Replace values in double curly brackets (brackets should be also removed) to actual values:
- - `threads` - number of threads which loader will use for work. Try 20, for example, you may tune it in the future
- - `customerKey`, `customerSecret`, `accessToken`, `accessTokenSecret` - your credentials for using CHPP
- - `loader.databaseName` - hattrick
- - `web.port` - type port that will be used by web.
- - `telegram` section can be filled by random values. It doesn't work now :)
-
-### Run
-You can run loader from your IDE (main class: `com.blackmorse.hattrick.LoaderApplication`). For loading countries you must specify command-line arguments `load <countries>`.
- - `<countries>` - comma-separated list of countries <b>written with you HT-language</b>
-
-Also you can run it from command line. First, build jar:
-```
-cd loader
-gradle assemble
-```
-Then run jar:
-```
-build/libs/loader-0.0.1-SNAPSHOT.jar load <countries>
+```sh
+docker compose exec -T hattrick-clickhouse bash -c '
+  clickhouse-client() {
+    command clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" "$@"
+  }
+  export -f clickhouse-client
+  bash /docker-entrypoint-initdb.d/10-insert-data.sh
+'
 ```
 
-<b>!!!!!</b> To avoid errors <i>Salvador</i> must be **always** loaded. It is the country which plays last series matches, so web uses information about it.
+The script seeds only empty tables. The fixtures cover a subset of historical
+matches, players and rankings, so current pages may have no results. Use the
+[loader](#load-data-from-hattrick) to fetch current data.
 
-## Web
+### 2. Start the REST API
 
-### Configure
-Copy `ansible/install-web/templates/application.conf.j2` to `web/conf` and rename it to `application.conf`. Edit in it in the same way you did for the Loader
+Create `web-zio/conf/configuration.conf` with the following HOCON
+configuration. Replace the placeholders with your own credentials and the
+ClickHouse credentials from the previous step.
 
- - Fill in CHPP keys
- - `clickhouse.jdbc_url` - put there `jdbc:clickhouse://localhost:8123` 
- - `db.default.user`,`db.default.password` - delete this lines (<i>default user will be used</i>)
+```hocon
+hattrick {
+  customerKey = "<CHPP consumer key>"
+  customerSecret = "<CHPP consumer secret>"
+  accessToken = "<CHPP access token>"
+  accessTokenSecret = "<CHPP access token secret>"
+}
 
- ### Run
+db.default {
+  driver = "ru.yandex.clickhouse.ClickHouseDriver"
+  url = "jdbc:clickhouse://localhost:8123/hattrick"
+  user = "<ClickHouse user>"
+  password = "<ClickHouse password>"
+  logStatements = false
+}
+```
 
- ```
-cd web
-sbt "run <port>"
- ```
+From the repository root:
 
-  - `<port>` - you can choose port where web app will be running. By typing `sbt run` application will run on port 9000
+```sh
+sbt "webZio/run web-zio/conf/configuration.conf"
+```
 
-After that you can open `https://localhost:<port>`. 
+The API takes the config path as its first argument and listens on port `9000`.
+Keep the local config out of version control; it is gitignored.
 
-Installation complete!
+### 3. Start the frontend
+
+In a separate terminal, from the repository root:
+
+```sh
+cd front
+npm ci
+VITE_HATTID_SERVER_URL= npm run dev -- --strictPort
+```
+
+Open <http://localhost:5173>. The empty API base URL makes the browser send
+relative `/api` requests, which Vite proxies to `http://localhost:9000`. For a
+persistent local override, put `VITE_HATTID_SERVER_URL=` in `front/.env.local`.
+Without the override, the checked-in `front/.env` directs requests to
+`https://hattid.com`.
+
+## Load data from Hattrick
+
+From the repository root:
+
+```sh
+cp akka-loader/src/main/resources/application-example.conf \
+   akka-loader/src/main/resources/application.conf
+```
+
+In the local copy, set `tokens.authCustomerKey`, `tokens.clientSecret`,
+`tokens.authToken` and `tokens.tokenSecret` to the CHPP consumer key, consumer
+secret, access token and access token secret respectively. Fill in
+`crobox.clickhouse.client.connection` and
+`crobox.clickhouse.client.authentication` for your ClickHouse instance. Keep
+`database_name` set to `hattrick` and use `http://localhost:9000/api` for
+`hattid_web_url` to send loading notifications to the local API.
+
+Example commands:
+
+```sh
+sbt "akkaLoader/run load --entity league --leagues 100"
+sbt "akkaLoader/run schedule --entity cup"
+sbt "akkaLoader/run loadScheduled --entity auto"
+```
+
+`load` queues the specified leagues immediately. `schedule` queues upcoming
+load times and accepts `--from` to start at a particular league. Both accept
+`league` or `cup` as the entity. `loadScheduled` runs the scheduled loads and
+also accepts `auto` to choose the entity based on the day of the week. For
+`--leagues` and `--from`, use CHPP league IDs or exact league names.
+
+Include league ID `100` in league loads when populating a local database: the
+API uses it as the reference for the current league round.
+
+## Build and test
+
+From the repository root:
+
+```sh
+sbt compile
+sbt webZio/test
+sbt webZio/assembly akkaLoader/assembly
+```
+
+The backend test suite checks generated queries without a running database.
+See [`web-zio/AGENTS.md`](web-zio/AGENTS.md) for backend layout and query-test
+conventions. For schema changes, add a new numbered file in
+[`sql/init_scripts/`](sql/init_scripts/) so it can also be applied to existing
+databases.
+
+From `front/`, after installing dependencies:
+
+```sh
+npm run build
+npm run lint
+```
+
+Vite writes the production frontend to `front/dist/`.
+
+## Container images
+
+The [GitHub Actions workflows](.github/workflows/) publish `amd64` and `arm64`
+images to `ghcr.io/blackmorse/hat-all-stats` on pushes to `master` that match
+each workflow's path filters:
+
+| Image | Dockerfile |
+| --- | --- |
+| `webzio` | [`Dockerfile_webZio`](Dockerfile_webZio) |
+| `akka_loader` | [`Dockerfile_akka_loader`](Dockerfile_akka_loader) |
+| `front` | [`front/Dockerfile`](front/Dockerfile) |
+
+Parts of [`ansible/`](ansible/) still target the retired stack. Use the
+Dockerfiles and workflows above as the reference for current image builds.

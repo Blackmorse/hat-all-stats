@@ -1,17 +1,29 @@
- # Hattid (AlltidLike)
+# Hattid
 
- ### About the name
- Project is very inspired by <b>Alltid</b> project, which had been closed couple of years ago. So, this project was called originally <b>AlltidLike</b>, but since <b>Hattrick</b> insisted on changing the name, It was renamed to <b>Hattid</b>. For now, It is located at [hattid.com](https://hattid.com) but there you can see "AlltidLike" logo. Do not be confused!
+[Hattid](https://hattid.com) is a statistics site for the online football manager
+[Hattrick](https://www.hattrick.org/). It was originally called AlltidLike,
+after the Alltid statistics site that inspired it.
 
- ## About the project
- Hattid is like reincarnarion of <b>Alltid</b> - the site which primary goal is to collect statistical information about the [Hattrick](https://hattrick.org), including team, series, players stats, etc...
+Browse rankings and historical statistics for clubs, players, series, divisions
+and countries. Club pages include team rating trends, memorable matches and
+all-time player records.
 
- ## Developing
- Starting the project locally is very straightforward:
-```
-docker-compose up
-```
-from the project directory. <b>!Important!</b> Unfortunately, you need to fetch OAUTH keys to make the app working properly. Put them intro web/conf/application-docker.conf file. (Feel free to contact me for help with the keys: blackmorse@live.com)
- 
+## How it works
 
- More about the project and its deploying: [DEVELOP.md](DEVELOP.md) 
+The Scala loader fetches league and cup data from the Hattrick CHPP API and writes
+it to ClickHouse. A Scala REST API serves the stored statistics and fetches some
+live data from CHPP. The React frontend uses that API to display tables, charts
+and match details.
+
+| Directory | Role |
+| --- | --- |
+| [`front/`](front/) | React, TypeScript and Vite frontend |
+| [`web-zio/`](web-zio/) | ZIO HTTP REST API under `/api` |
+| [`akka-loader/`](akka-loader/) | Apache Pekko batch loader |
+| [`chpp/`](chpp/) | Shared Scala client and XML models for Hattrick CHPP |
+| [`scala-common/`](scala-common/) | Shared constants and utilities |
+| [`sqlBuilder/`](sqlBuilder/) | SQL query builder used by the API |
+| [`sql/init_scripts/`](sql/init_scripts/) | ClickHouse schema and sample data |
+
+See [DEVELOP.md](DEVELOP.md) for local setup, CHPP configuration, build and test
+commands, and how to run the loader.
