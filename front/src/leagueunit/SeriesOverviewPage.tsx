@@ -20,7 +20,7 @@ import TeamMatchInfo from '../team/matches/TeamMatchInfo';
 import type LeagueUnitLevelDataProps from './LeagueUnitLevelDataProps';
 
 function MatchDetails({ match, seasonOffset }: { match: SeriesRatedMatch; seasonOffset: number }) {
-    return <TeamMatchInfo singleMatch={toSingleMatch(match.teamMatch)} hideSimulator context={{
+    return <TeamMatchInfo singleMatch={toSingleMatch(match.teamMatch)} context={{
         date: match.matchDate,
         season: match.teamMatch.season + seasonOffset,
         round: match.teamMatch.round,
