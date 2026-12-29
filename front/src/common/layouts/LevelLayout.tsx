@@ -22,6 +22,8 @@ export interface BaseLevelLayoutProps<LevelProps extends LevelDataProps> {
     topMenu: (props?: LevelProps) => JSX.Element
     fetchLevelData: (callback: Callback<LevelProps>) => void
     documentTitle: (levelProps: LevelProps) => string
+    pageAliases?: ReadonlyMap<PagesEnum, PagesEnum>
+    pageLabels?: ReadonlyMap<PagesEnum, string>
 }
 
 interface Props<LevelProps extends LevelDataProps> extends BaseLevelLayoutProps<LevelProps> {
@@ -29,9 +31,12 @@ interface Props<LevelProps extends LevelDataProps> extends BaseLevelLayoutProps<
 }
 
 const LevelLayout = <LevelProps extends LevelDataProps>(props: Props<LevelProps>) => {
-    const [ pageName ] = useState(parsePage())
-    const [ page, setPage ] = useState((pageName === undefined) ? 
-        Array.from(props.pagesMap)[0][0] : Mappings.queryParamToPageMap.get(pageName))
+    const [ page, setPage ] = useState(() => {
+        const pageName = parsePage()
+        if (pageName === undefined) return Array.from(props.pagesMap)[0][0]
+        const requestedPage = Mappings.queryParamToPageMap.get(pageName)
+        return requestedPage && (props.pageAliases?.get(requestedPage) ?? requestedPage)
+    })
 
     const [ responseState, setResponseState ] = useState({loadingEnum: LoadingEnum.OK})
     const [ levelProps, setLevelProps ] = useState<LevelProps | undefined>(undefined)
@@ -61,6 +66,7 @@ const LevelLayout = <LevelProps extends LevelDataProps>(props: Props<LevelProps>
     const leftMenu = <>
             {(levelProps !== undefined) ? props.topLeftMenu(levelProps, setPage): <></>}
             <LeftMenu pages={Array.from(props.pagesMap.keys()).filter(p => (p !== PagesEnum.PROMOTIONS && p !== PagesEnum.TEAM_SEARCH && /*TODO */  p !== PagesEnum.TEAM_COMPARSION))} 
+                    pageLabels={props.pageLabels}
                     callback={leaguePage => setPage(leaguePage)}
                     title='menu.statistics'/>
             <LeftMenu pages={[PagesEnum.TEAM_SEARCH]} 

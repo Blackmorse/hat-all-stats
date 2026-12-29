@@ -10,7 +10,8 @@ import { Link } from 'react-router-dom';
 interface Props {
     callback: (page: PagesEnum) => void;
     pages: Array<PagesEnum>,
-    title: string
+    title: string,
+    pageLabels?: ReadonlyMap<PagesEnum, string>
 }
 
 interface State {
@@ -88,7 +89,7 @@ class LeftMenu extends React.Component<Props, State> {
                                 <ul className="btn-toggle-nav list-unstyled fw-normal pb-1 mb-1 small ms-4"> 
                                     {(stateMap.get(group)) ? groups.get(group)?.map(page => {
                                         return <li key={'left_menu_' + indexGroup + '_' + page}><Link to="#" className="left-menu-link link-dark rounded"
-                                            onClick={() => this.props.callback(page)}>{t(page)}</Link></li>
+                                            onClick={() => this.props.callback(page)}>{t(this.props.pageLabels?.get(page) ?? page)}</Link></li>
                                     }) : <></>}
                                 </ul>
                             </div>

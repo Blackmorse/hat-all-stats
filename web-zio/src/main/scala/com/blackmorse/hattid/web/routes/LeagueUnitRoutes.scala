@@ -21,7 +21,7 @@ import com.blackmorse.hattid.web.models.web.leagueUnit.RestLeagueUnitData
 import com.blackmorse.hattid.web.models.web.{Desc, HattidError, HattidInternalError, RestTableData}
 import com.blackmorse.hattid.web.service.ChppService
 import com.blackmorse.hattid.web.service.leagueinfo.LeagueInfoServiceZIO
-import com.blackmorse.hattid.web.service.leagueunit.{LeagueUnitCalculatorService, LeagueUnitTeamStat, LeagueUnitTeamStatHistoryInfo, LeagueUnitTeamStatsWithPositionDiff}
+import com.blackmorse.hattid.web.service.leagueunit.{LeagueUnitCalculatorService, LeagueUnitTeamStat, LeagueUnitTeamStatHistoryInfo, LeagueUnitTeamStatsWithPositionDiff, SeriesOverviewService}
 import zio.ZIO
 import zio.http.*
 import zio.json.*
@@ -33,6 +33,7 @@ object LeagueUnitRoutes {
 
   val routes: Seq[Route[HattidEnv, HattidError]] = Seq(
     GetLeagueUnit -> getLeagueUnitData,
+    GetLeagueUnit / "overview" -> overviewHandler,
     GetLeagueUnit / "teamHatstats" -> statisticsHandler(TeamHatstatsRequest),
     GetLeagueUnit / "teamHatstatsChart" -> teamChartHandler(TeamHatstatsChartRequest),
     GetLeagueUnit / "teamPositions" -> teamPositionsHandler,
@@ -63,6 +64,19 @@ object LeagueUnitRoutes {
     GetLeagueUnit / "promotions" -> promotionsHandler,
     GetLeagueUnit / "dreamTeam" -> dreamTeamHandler,
   )
+
+  private def overviewHandler = handler { (leagueUnitId: Int, req: Request) =>
+    for {
+      season        <- req.intParam("season")
+      chppService   <- ZIO.service[ChppService]
+      leagueDetails <- chppService.leagueDetails(leagueUnitId)
+      overview      <- SeriesOverviewService.overview(season, OrderingKeyPath(
+        leagueId = Some(leagueDetails.leagueId),
+        divisionLevel = Some(leagueDetails.leagueLevel),
+        leagueUnitId = Some(leagueUnitId)
+      ))
+    } yield Response.json(overview.toJson)
+  }
 
   private def dreamTeamHandler = handler { (leagueUnitId: Int, req: Request) =>
     for {

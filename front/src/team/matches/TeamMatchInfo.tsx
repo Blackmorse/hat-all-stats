@@ -19,7 +19,7 @@ interface Props {
         date: string,
         season: number,
         round: number,
-        series: TeamSortingKey,
+        series?: TeamSortingKey,
         isCup: boolean,
     }
 }
@@ -57,7 +57,7 @@ const TeamMatchInfo = (props: Props) => {
             <span>{t(context.isCup ? 'club_best_matches.cup_round' : 'club_best_matches.league_round', {
                 season: context.season, round: context.round,
             })}</span>
-            {context.series.leagueUnitId > 0 && context.series.leagueUnitName && <>
+            {context.series && context.series.leagueUnitId > 0 && context.series.leagueUnitName && <>
                 <span aria-hidden='true'>·</span>
                 <span>{t('club_best_matches.series')}{' '}
                     <LeagueUnitLink id={context.series.leagueUnitId} text={context.series.leagueUnitName} />
