@@ -19,6 +19,13 @@ export interface SeriesPlayerStats {
     salary: number;
 }
 
+export interface SeriesPlayerRankings {
+    topScorer: SeriesPlayerStats[];
+    bestRated: SeriesPlayerStats[];
+    mostCarded: SeriesPlayerStats[];
+    highestPaid: SeriesPlayerStats[];
+}
+
 export interface SeriesOverview {
     roundMatch?: SeriesRatedMatch;
     topScorer?: SeriesPlayerStats;
@@ -26,5 +33,7 @@ export interface SeriesOverview {
     mostCarded?: SeriesPlayerStats;
     highestPaid?: SeriesPlayerStats;
     seasonMatch?: SeriesRatedMatch;
+    seasonRankings?: SeriesPlayerRankings;
+    latestRoundRankings?: { round: number; players: SeriesPlayerRankings };
     avatars?: Record<string, AvatarPart[]>;
 }

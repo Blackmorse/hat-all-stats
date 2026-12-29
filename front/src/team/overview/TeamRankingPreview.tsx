@@ -1,6 +1,7 @@
-import { Box, CircularProgress, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, CircularProgress, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RankingPreviewTable } from '../../common/elements/RankingPreview';
 import type RankingParameters from '../../common/ranking/RankingParameters';
 import { getOldestTeams, getTeamPowerRatings, getTeamRatings } from '../../rest/Client';
 import { getTeamHatstats, getTeamSalaryTSI } from '../../rest/clients/TeamStatsClient';
@@ -100,29 +101,24 @@ export default function TeamRankingPreview({ team, snapshot: { season, round, po
         </Typography>
         {result === undefined ? <CircularProgress size={18} sx={{ m: 1 }} /> : result === null
             ? <Typography variant="caption" sx={{ px: 1 }}>{t('team_header.no_rankings')}</Typography>
-            : <TableContainer sx={{ maxHeight: 'min(440px, 65vh)' }}>
-                <Table stickyHeader size="small" sx={{
-                    '& .MuiTableCell-root': { py: 0.25, px: 0.75, fontSize: '0.75rem' },
-                    '& .MuiTableCell-head': { bgcolor: 'background.paper', fontWeight: 600 },
-                }}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell align="right">{t('table.position_abbr')}</TableCell>
-                            <TableCell>{t('table.team')}</TableCell>
-                            <TableCell>{t('table.league')}</TableCell>
-                            <TableCell align="right">{ranking.title}</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {result.rows.map((row, index) => <TableRow key={row.teamSortingKey.teamId}
-                            selected={row.teamSortingKey.teamId === team.teamId()}>
-                            <TableCell align="right">{result.offset + index + 1}</TableCell>
-                            <TableCell component="th" scope="row">{row.teamSortingKey.teamName}</TableCell>
-                            <TableCell>{row.teamSortingKey.leagueUnitName}</TableCell>
-                            <TableCell align="right">{ranking.formatter(row.value)}</TableCell>
-                        </TableRow>)}
-                    </TableBody>
-                </Table>
-            </TableContainer>}
+            : <RankingPreviewTable>
+                <TableHead>
+                    <TableRow>
+                        <TableCell align="right">{t('table.position_abbr')}</TableCell>
+                        <TableCell>{t('table.team')}</TableCell>
+                        <TableCell>{t('table.league')}</TableCell>
+                        <TableCell align="right">{ranking.title}</TableCell>
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {result.rows.map((row, index) => <TableRow key={row.teamSortingKey.teamId}
+                        selected={row.teamSortingKey.teamId === team.teamId()}>
+                        <TableCell align="right">{result.offset + index + 1}</TableCell>
+                        <TableCell component="th" scope="row">{row.teamSortingKey.teamName}</TableCell>
+                        <TableCell>{row.teamSortingKey.leagueUnitName}</TableCell>
+                        <TableCell align="right">{ranking.formatter(row.value)}</TableCell>
+                    </TableRow>)}
+                </TableBody>
+            </RankingPreviewTable>}
     </Box>;
 }

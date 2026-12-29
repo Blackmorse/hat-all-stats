@@ -3,6 +3,7 @@ import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import type { ReactElement } from 'react';
 import { Card } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
+import { RankingPreview } from '../../common/elements/RankingPreview';
 import Mappings from '../../common/enums/Mappings';
 import { toRoman } from '../../common/Utils';
 import DivisionLevelLink from '../../common/links/DivisionLevelLink';
@@ -79,7 +80,7 @@ function RankingsLink({ leagueId, divisionLevel, ranking, snapshot, text }: {
         : <DivisionLevelLink leagueId={leagueId} divisionLevel={divisionLevel} {...link} />;
 }
 
-function RankingPreview({ team, snapshot, divisionLevel, metric, ranking, children }: {
+function TeamRankingTooltip({ team, snapshot, divisionLevel, metric, ranking, children }: {
     team: TeamLevelDataProps;
     snapshot: RoundPosition;
     divisionLevel?: number;
@@ -87,20 +88,11 @@ function RankingPreview({ team, snapshot, divisionLevel, metric, ranking, childr
     ranking: RankingParameters;
     children: ReactElement;
 }) {
-    return <Tooltip
-        describeChild
-        placement="bottom-start"
-        enterDelay={300}
-        slotProps={{ tooltip: { sx: {
-            p: 0, width: 'min(680px, calc(100vw - 32px))', maxWidth: 'none', boxSizing: 'border-box',
-            bgcolor: 'background.paper', color: 'text.primary', boxShadow: 6,
-            border: 1, borderColor: 'divider',
-        } } }}
-        title={<TeamRankingPreview
+    return <RankingPreview title={<TeamRankingPreview
             key={`${team.teamId()}-${divisionLevel}-${snapshot.season}-${snapshot.round}-${snapshot.position}`}
             team={team} snapshot={snapshot} divisionLevel={divisionLevel} metric={metric} ranking={ranking}
         />}
-    >{children}</Tooltip>;
+    >{children}</RankingPreview>;
 }
 
 export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps }) {
@@ -140,7 +132,7 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                                     rank: `#${numberFormat.format(position)}`,
                                     percent: numberFormat.format(percent),
                                 });
-                                return <RankingPreview key={metric} team={team} snapshot={snapshot}
+                                return <TeamRankingTooltip key={metric} team={team} snapshot={snapshot}
                                     divisionLevel={divisionLevel} metric={metric} ranking={ranking}>
                                     <Chip color="success" icon={<TableChartOutlinedIcon />}
                                         sx={rankingPreviewChipSx} label={<>
@@ -161,9 +153,9 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                                                 })}
                                             />)</>}
                                         </>} />
-                                </RankingPreview>;
+                                </TeamRankingTooltip>;
                             })}
-                            {age && <RankingPreview team={team} snapshot={{ ...rankings, position: age.position }}
+                            {age && <TeamRankingTooltip team={team} snapshot={{ ...rankings, position: age.position }}
                                 divisionLevel={age.divisionLevel} metric="founded_date" ranking={foundingRanking}>
                                 <Chip color="success" icon={<TableChartOutlinedIcon />} sx={rankingPreviewChipSx}
                                     label={<RankingsLink leagueId={team.leagueId()} divisionLevel={age.divisionLevel}
@@ -177,7 +169,7 @@ export default function TeamOverviewHeader({ team }: { team: TeamLevelDataProps 
                                             })}
                                     />}
                                 />
-                            </RankingPreview>}
+                            </TeamRankingTooltip>}
                         </Stack>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                             {t('team_header.strength_preview_hint')}
