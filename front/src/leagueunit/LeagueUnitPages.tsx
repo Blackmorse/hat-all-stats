@@ -22,10 +22,12 @@ import { TeamAgeInjuriesSeasonChartAndTable } from './TeamAgeInjuriesSeasonChart
 import { TeamPowerRatingsSeasonChartAndTable } from './TeamPowerRatingsSeasonChartAndTable';
 import { TeamFanclubFlagsSeasonChartAndTable } from './TeamFanclubFlagsSeasonChartAndTable';
 import { TeamStreakTrophiesSeasonChartAndTable } from './TeamStreakTrophiesSeasonChartAndTable';
+import SeriesOverviewPage from './SeriesOverviewPage';
 
 export default function pages(): Map<PagesEnum, (props: LeagueLevelDataProps) => JSX.Element> {
     const pagesMap = new Map<PagesEnum, (props: LeagueUnitLevelDataProps,) => JSX.Element>()
 
+    pagesMap.set(PagesEnum.OVERVIEW, props => <SeriesOverviewPage levelData={props} />)
     pagesMap.set(PagesEnum.TEAM_HATSTATS,
         props => <>
             <TeamPositionsTable levelDataProps={props} />
