@@ -35,7 +35,7 @@ function SeasonLeaderCard({ title, icon, player, value, avatar }: {
     return <PlayerRecordCard title={title} icon={icon} value={value} avatar={avatar}
         playerName={player && <PlayerLink id={player.playerId} text={player.playerName} />}>
         {player ? <dl className="small mb-0">
-            <dt>{t('hall_of_fame.last_club')}</dt>
+            <dt>{t('series_overview.club')}</dt>
             <dd className="mb-0">
                 <TeamLink id={player.teamId} text={player.teamName} forceRefresh />
             </dd>
