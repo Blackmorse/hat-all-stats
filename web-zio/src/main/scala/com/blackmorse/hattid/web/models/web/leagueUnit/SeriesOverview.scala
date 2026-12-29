@@ -13,10 +13,10 @@ case class SeriesPlayerRankings(topScorer: List[SeriesPlayerStats],
 object SeriesPlayerRankings:
   given JsonEncoder[SeriesPlayerRankings] = DeriveJsonEncoder.gen
 
-case class SeriesRoundRankings(round: Int, players: SeriesPlayerRankings)
+case class SeriesSeasonRankings(throughRound: Int, players: SeriesPlayerRankings)
 
-object SeriesRoundRankings:
-  given JsonEncoder[SeriesRoundRankings] = DeriveJsonEncoder.gen
+object SeriesSeasonRankings:
+  given JsonEncoder[SeriesSeasonRankings] = DeriveJsonEncoder.gen
 
 case class SeriesOverview(roundMatch: Option[SeriesRatedMatch],
                           topScorer: Option[SeriesPlayerStats],
@@ -24,7 +24,7 @@ case class SeriesOverview(roundMatch: Option[SeriesRatedMatch],
                           mostCarded: Option[SeriesPlayerStats],
                           highestPaid: Option[SeriesPlayerStats],
                           seasonMatch: Option[SeriesRatedMatch],
-                          latestRoundRankings: Option[SeriesRoundRankings],
+                          seasonRankings: Option[SeriesSeasonRankings],
                           avatars: Map[String, Seq[AvatarPart]] = Map.empty)
 
 object SeriesOverview:

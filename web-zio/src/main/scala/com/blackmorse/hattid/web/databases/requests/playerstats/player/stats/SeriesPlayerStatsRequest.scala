@@ -19,8 +19,8 @@ object SeriesPlayerStatsRequest extends ClickhouseRequest[SeriesPlayerStats]:
         SeriesPlayerStats(id, name, teamId, teamName, goals, rating, reds, yellows, salary)
       }
 
-  def builder(season: Int, series: OrderingKeyPath, round: Option[Int] = None): SqlBuilder =
-    val scope = Select(
+  def builder(season: Int, series: OrderingKeyPath, throughRound: Option[Int] = None): SqlBuilder =
+    Select(
       "player_id",
       "argMax(trim(concat(first_name, ' ', last_name)), (round, time, match_id))" `as` "player_name",
       "argMax(team_id, (round, time, match_id))" `as` "latest_team_id",
@@ -35,8 +35,8 @@ object SeriesPlayerStatsRequest extends ClickhouseRequest[SeriesPlayerStats]:
       .orderingKeyPath(series)
       .isLeagueMatch
       .and("player_id > 0")
-    round.foreach(value => scope.round(value))
-    scope.groupBy("player_id")
+      .round.lessEqual(throughRound)
+      .groupBy("player_id")
 
-  def execute(season: Int, series: OrderingKeyPath, round: Option[Int] = None): DBIO[List[SeriesPlayerStats]] =
-    wrapErrors(RestClickhouseDAO.executeZIO(builder(season, series, round).sqlWithParameters().build, rowParser))
+  def execute(season: Int, series: OrderingKeyPath, throughRound: Option[Int] = None): DBIO[List[SeriesPlayerStats]] =
+    wrapErrors(RestClickhouseDAO.executeZIO(builder(season, series, throughRound).sqlWithParameters().build, rowParser))

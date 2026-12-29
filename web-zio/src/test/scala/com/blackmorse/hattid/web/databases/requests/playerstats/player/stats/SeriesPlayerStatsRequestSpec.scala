@@ -27,11 +27,11 @@ object SeriesPlayerStatsRequestSpec extends ZIOSpecDefault:
     test("season rankings aggregate the full series season") {
       SeriesPlayerStatsRequest.builder(92, series).sqlWithParameters().sql.normalizeEqualTo(expectedSql(""))
     },
-    test("round rankings aggregate only the requested round in that series season") {
+    test("season rankings include all rounds through the requested cutoff") {
       val requestedRound = 14
       val request = SeriesPlayerStatsRequest.builder(92, series, Some(requestedRound)).sqlWithParameters()
       val boundRound = request.parameters.collectFirst { case round: IntParameter if round.name == "round" => round.value }.flatten
-      request.sql.normalizeEqualTo(expectedSql(" AND (round = {main_round_6})"))
+      request.sql.normalizeEqualTo(expectedSql(" AND (round <= {main_round_6})"))
         .map(_ && assertTrue(boundRound.contains(requestedRound)))
     }
   )

@@ -33,6 +33,6 @@ export interface SeriesOverview {
     mostCarded?: SeriesPlayerStats;
     highestPaid?: SeriesPlayerStats;
     seasonMatch?: SeriesRatedMatch;
-    latestRoundRankings?: { round: number; players: SeriesPlayerRankings };
+    seasonRankings?: { throughRound: number; players: SeriesPlayerRankings };
     avatars?: Record<string, AvatarPart[]>;
 }

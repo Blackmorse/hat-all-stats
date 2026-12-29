@@ -5,7 +5,7 @@ import com.blackmorse.hattid.web.databases.requests.OrderingKeyPath
 import com.blackmorse.hattid.web.databases.requests.matchdetails.SeriesRoundBestMatchesRequest
 import com.blackmorse.hattid.web.databases.requests.model.player.SeriesPlayerStats
 import com.blackmorse.hattid.web.databases.requests.playerstats.player.stats.SeriesPlayerStatsRequest
-import com.blackmorse.hattid.web.models.web.leagueUnit.{SeriesOverview, SeriesPlayerRankings, SeriesRoundRankings}
+import com.blackmorse.hattid.web.models.web.leagueUnit.{SeriesOverview, SeriesPlayerRankings, SeriesSeasonRankings}
 import com.blackmorse.hattid.web.models.web.player.AvatarPart
 import com.blackmorse.hattid.web.models.web.HattidError
 import com.blackmorse.hattid.web.service.ChppService
@@ -14,38 +14,35 @@ import zio.ZIO
 object SeriesOverviewService:
   private val previewSize = 8
 
-  private def rankings(players: List[SeriesPlayerStats], limit: Int): SeriesPlayerRankings =
+  private def rankings(players: List[SeriesPlayerStats]): SeriesPlayerRankings =
     def ranked(value: SeriesPlayerStats => Long): List[SeriesPlayerStats] =
       players.filter(value(_) > 0)
         .sortBy(player => (value(player), player.playerId)).reverse
-        .take(limit)
+        .take(previewSize)
 
     val mostCarded = players.filter(player => player.redCards > 0 || player.yellowCards > 0)
       .sortBy(player => (player.redCards, player.yellowCards, player.playerId)).reverse
-      .take(limit)
+      .take(previewSize)
 
     SeriesPlayerRankings(ranked(_.goals), ranked(_.rating), mostCarded, ranked(_.salary))
 
   def overview(season: Int, series: OrderingKeyPath): ZIO[ClickhousePool & ChppService, HattidError, SeriesOverview] =
-    val roundMatches = SeriesRoundBestMatchesRequest.execute(season, series).flatMap { matches =>
-      val latestMatch = matches.maxByOption(_.teamMatch.round)
-      ZIO.foreach(latestMatch.map(_.teamMatch.round)) { round =>
-        SeriesPlayerStatsRequest.execute(season, series, Some(round))
-          .map(players => SeriesRoundRankings(round, rankings(players, previewSize)))
-      }.map(latestRankings => (matches, latestMatch, latestRankings))
-    }
-    roundMatches
-      .zipWithPar(SeriesPlayerStatsRequest.execute(season, series)) { case ((matches, latestMatch, latestRankings), players) =>
-        val seasonLeaders = rankings(players, limit = 1)
-        SeriesOverview(
-          roundMatch = latestMatch.filter(_.combinedHatstats > 0),
-          topScorer = seasonLeaders.topScorer.headOption,
-          bestRated = seasonLeaders.bestRated.headOption,
-          mostCarded = seasonLeaders.mostCarded.headOption,
-          highestPaid = seasonLeaders.highestPaid.headOption,
-          seasonMatch = matches.headOption.filter(_.combinedHatstats > 0),
-          latestRoundRankings = latestRankings
-        )
+    SeriesRoundBestMatchesRequest.execute(season, series)
+      .flatMap { matches =>
+        val latestMatch = matches.maxByOption(_.teamMatch.round)
+        val latestRound = latestMatch.map(_.teamMatch.round)
+        SeriesPlayerStatsRequest.execute(season, series, throughRound = latestRound).map { players =>
+          val seasonPlayers = rankings(players)
+          SeriesOverview(
+            roundMatch = latestMatch.filter(_.combinedHatstats > 0),
+            topScorer = seasonPlayers.topScorer.headOption,
+            bestRated = seasonPlayers.bestRated.headOption,
+            mostCarded = seasonPlayers.mostCarded.headOption,
+            highestPaid = seasonPlayers.highestPaid.headOption,
+            seasonMatch = matches.headOption.filter(_.combinedHatstats > 0),
+            seasonRankings = latestRound.map(round => SeriesSeasonRankings(round, seasonPlayers))
+          )
+        }
       }
       .flatMap(withLeaderAvatars)
 
