@@ -22,6 +22,7 @@ export interface BaseLevelLayoutProps<LevelProps extends LevelDataProps> {
     topMenu: (props?: LevelProps) => JSX.Element
     fetchLevelData: (callback: Callback<LevelProps>) => void
     documentTitle: (levelProps: LevelProps) => string
+    pageAliases?: ReadonlyMap<PagesEnum, PagesEnum>
 }
 
 interface Props<LevelProps extends LevelDataProps> extends BaseLevelLayoutProps<LevelProps> {
@@ -29,9 +30,12 @@ interface Props<LevelProps extends LevelDataProps> extends BaseLevelLayoutProps<
 }
 
 const LevelLayout = <LevelProps extends LevelDataProps>(props: Props<LevelProps>) => {
-    const [ pageName ] = useState(parsePage())
-    const [ page, setPage ] = useState((pageName === undefined) ? 
-        Array.from(props.pagesMap)[0][0] : Mappings.queryParamToPageMap.get(pageName))
+    const [ page, setPage ] = useState(() => {
+        const pageName = parsePage()
+        if (pageName === undefined) return Array.from(props.pagesMap)[0][0]
+        const requestedPage = Mappings.queryParamToPageMap.get(pageName)
+        return requestedPage && (props.pageAliases?.get(requestedPage) ?? requestedPage)
+    })
 
     const [ responseState, setResponseState ] = useState({loadingEnum: LoadingEnum.OK})
     const [ levelProps, setLevelProps ] = useState<LevelProps | undefined>(undefined)

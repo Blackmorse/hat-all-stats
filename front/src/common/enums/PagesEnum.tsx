@@ -21,6 +21,7 @@ export enum PagesEnum {
     MATCH_SURPRISING = "overview.surprising_matches",
     MATCH_SPECTATORS = "matches.spectatos",
     OVERVIEW = "menu.team_overview",
+    SERIES_OVERVIEW = "series_overview.title",
     PROMOTIONS = "menu.promotions",
     TEAM_SEARCH = "menu.team_search",
     TEAM_MATCHES = "menu.matches",

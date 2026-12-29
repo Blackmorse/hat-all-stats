@@ -1,4 +1,5 @@
 import type TeamMatch from '../match/TeamMatch';
+import type { AvatarPart } from '../player/PlayerDetails';
 
 export interface SeriesRatedMatch {
     combinedHatstats: number;
@@ -25,4 +26,5 @@ export interface SeriesOverview {
     mostCarded?: SeriesPlayerStats;
     highestPaid?: SeriesPlayerStats;
     seasonMatch?: SeriesRatedMatch;
+    avatars?: Record<string, AvatarPart[]>;
 }

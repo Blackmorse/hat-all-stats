@@ -27,8 +27,8 @@ import SeriesOverviewPage from './SeriesOverviewPage';
 export default function pages(): Map<PagesEnum, (props: LeagueLevelDataProps) => JSX.Element> {
     const pagesMap = new Map<PagesEnum, (props: LeagueUnitLevelDataProps,) => JSX.Element>()
 
-    pagesMap.set(PagesEnum.OVERVIEW, props => <SeriesOverviewPage levelData={props} />)
-    pagesMap.set(PagesEnum.TEAM_HATSTATS,
+    pagesMap.set(PagesEnum.SERIES_OVERVIEW, props => <SeriesOverviewPage levelData={props} />)
+    pagesMap.set(PagesEnum.OVERVIEW,
         props => <>
             <TeamPositionsTable levelDataProps={props} />
             <TeamHatstatsSeasonChartAndTable levelDataProps={props} />
