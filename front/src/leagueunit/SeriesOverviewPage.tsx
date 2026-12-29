@@ -61,7 +61,7 @@ function SeasonLeaderCard({ title, icon, player, value, avatar, preview }: {
 function OverviewCards({ overview, levelData, season }: { overview: SeriesOverview; levelData: LeagueUnitLevelDataProps; season: number }) {
     const { t, i18n } = useTranslation();
     const numbers = new Intl.NumberFormat(i18n.resolvedLanguage);
-    const { roundMatch, topScorer, bestRated, mostCarded, highestPaid, seasonMatch, avatars, seasonRankings, latestRoundRankings } = overview;
+    const { roundMatch, topScorer, bestRated, mostCarded, highestPaid, seasonMatch, avatars, latestRoundRankings } = overview;
     const displaySeason = season + levelData.seasonOffset();
     const avatarFor = (player?: SeriesPlayerStats) => player && avatars?.[String(player.playerId)];
     const salary = (player: SeriesPlayerStats) =>
@@ -125,15 +125,10 @@ function OverviewCards({ overview, levelData, season }: { overview: SeriesOvervi
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' } }}>
                 {leaders.map(({ metric, title, icon, player, value, columns }) => <SeasonLeaderCard
                     key={metric} title={title} player={player} value={value} avatar={avatarFor(player)}
-                    icon={<>{icon}{seasonRankings && <TableChartOutlinedIcon fontSize="small" color="action" aria-hidden="true" />}</>}
-                    preview={seasonRankings && <>
-                        <SeriesPlayerRankingPreview label={`${t('filter.season')} ${displaySeason}`}
-                            players={seasonRankings[metric]} columns={columns} leaderId={player?.playerId}
-                            maxHeight={latestRoundRankings ? 'min(200px, 27vh)' : undefined} />
-                        {latestRoundRankings && <SeriesPlayerRankingPreview
-                            label={t('team_header.snapshot', { season: displaySeason, round: latestRoundRankings.round })}
-                            players={latestRoundRankings.players[metric]} columns={columns} maxHeight="min(200px, 27vh)" />}
-                    </>}
+                    icon={<>{icon}{latestRoundRankings && <TableChartOutlinedIcon fontSize="small" color="action" aria-hidden="true" />}</>}
+                    preview={latestRoundRankings && <SeriesPlayerRankingPreview
+                        label={t('team_header.snapshot', { season: displaySeason, round: latestRoundRankings.round })}
+                        players={latestRoundRankings.players[metric]} columns={columns} />}
                 />)}
             </Box>
         </Box>

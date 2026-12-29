@@ -8,12 +8,10 @@ export interface RankingColumn {
     value: (player: SeriesPlayerStats) => string;
 }
 
-export default function SeriesPlayerRankingPreview({ label, players, columns, leaderId, maxHeight }: {
+export default function SeriesPlayerRankingPreview({ label, players, columns }: {
     label: string;
     players: SeriesPlayerStats[];
     columns: RankingColumn[];
-    leaderId?: number;
-    maxHeight?: string;
 }) {
     const { t } = useTranslation();
     return <Box>
@@ -22,7 +20,7 @@ export default function SeriesPlayerRankingPreview({ label, players, columns, le
             ? <Typography component="div" variant="caption" sx={{ px: 1, pb: 0.5 }}>
                 {t('team_header.no_rankings')}
             </Typography>
-            : <RankingPreviewTable label={label} maxHeight={maxHeight}>
+            : <RankingPreviewTable label={label}>
                 <TableHead>
                     <TableRow>
                         <TableCell align="right">{t('table.position_abbr')}</TableCell>
@@ -32,7 +30,7 @@ export default function SeriesPlayerRankingPreview({ label, players, columns, le
                     </TableRow>
                 </TableHead>
                 <TableBody>
-                    {players.map((player, index) => <TableRow key={player.playerId} selected={leaderId === player.playerId}>
+                    {players.map((player, index) => <TableRow key={player.playerId}>
                         <TableCell align="right">{index + 1}</TableCell>
                         <TableCell component="th" scope="row">{player.playerName}</TableCell>
                         <TableCell>{player.teamName}</TableCell>

@@ -24,7 +24,6 @@ case class SeriesOverview(roundMatch: Option[SeriesRatedMatch],
                           mostCarded: Option[SeriesPlayerStats],
                           highestPaid: Option[SeriesPlayerStats],
                           seasonMatch: Option[SeriesRatedMatch],
-                          seasonRankings: SeriesPlayerRankings,
                           latestRoundRankings: Option[SeriesRoundRankings],
                           avatars: Map[String, Seq[AvatarPart]] = Map.empty)
 

@@ -19,12 +19,11 @@ export function RankingPreview({ children, title, width = 680 }: {
     >{children}</Tooltip>;
 }
 
-export function RankingPreviewTable({ children, label, maxHeight = 'min(440px, 65vh)' }: {
+export function RankingPreviewTable({ children, label }: {
     children: ReactNode;
     label?: string;
-    maxHeight?: string;
 }) {
-    return <TableContainer sx={{ maxHeight }}>
+    return <TableContainer sx={{ maxHeight: 'min(440px, 65vh)' }}>
         <Table aria-label={label} stickyHeader size="small" sx={{
             '& .MuiTableCell-root': { py: 0.25, px: 0.75, fontSize: '0.75rem' },
             '& .MuiTableCell-head': { bgcolor: 'background.paper', fontWeight: 600 },

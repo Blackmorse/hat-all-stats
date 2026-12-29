@@ -12,17 +12,17 @@ import com.blackmorse.hattid.web.service.ChppService
 import zio.ZIO
 
 object SeriesOverviewService:
-  private val previewSize = 16
+  private val previewSize = 8
 
-  private def rankings(players: List[SeriesPlayerStats]): SeriesPlayerRankings =
+  private def rankings(players: List[SeriesPlayerStats], limit: Int): SeriesPlayerRankings =
     def ranked(value: SeriesPlayerStats => Long): List[SeriesPlayerStats] =
       players.filter(value(_) > 0)
         .sortBy(player => (value(player), player.playerId)).reverse
-        .take(previewSize)
+        .take(limit)
 
     val mostCarded = players.filter(player => player.redCards > 0 || player.yellowCards > 0)
       .sortBy(player => (player.redCards, player.yellowCards, player.playerId)).reverse
-      .take(previewSize)
+      .take(limit)
 
     SeriesPlayerRankings(ranked(_.goals), ranked(_.rating), mostCarded, ranked(_.salary))
 
@@ -31,20 +31,19 @@ object SeriesOverviewService:
       val latestMatch = matches.maxByOption(_.teamMatch.round)
       ZIO.foreach(latestMatch.map(_.teamMatch.round)) { round =>
         SeriesPlayerStatsRequest.execute(season, series, Some(round))
-          .map(players => SeriesRoundRankings(round, rankings(players)))
+          .map(players => SeriesRoundRankings(round, rankings(players, previewSize)))
       }.map(latestRankings => (matches, latestMatch, latestRankings))
     }
     roundMatches
       .zipWithPar(SeriesPlayerStatsRequest.execute(season, series)) { case ((matches, latestMatch, latestRankings), players) =>
-        val seasonRankings = rankings(players)
+        val seasonLeaders = rankings(players, limit = 1)
         SeriesOverview(
           roundMatch = latestMatch.filter(_.combinedHatstats > 0),
-          topScorer = seasonRankings.topScorer.headOption,
-          bestRated = seasonRankings.bestRated.headOption,
-          mostCarded = seasonRankings.mostCarded.headOption,
-          highestPaid = seasonRankings.highestPaid.headOption,
+          topScorer = seasonLeaders.topScorer.headOption,
+          bestRated = seasonLeaders.bestRated.headOption,
+          mostCarded = seasonLeaders.mostCarded.headOption,
+          highestPaid = seasonLeaders.highestPaid.headOption,
           seasonMatch = matches.headOption.filter(_.combinedHatstats > 0),
-          seasonRankings = seasonRankings,
           latestRoundRankings = latestRankings
         )
       }
