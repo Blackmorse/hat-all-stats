@@ -23,6 +23,7 @@ export interface BaseLevelLayoutProps<LevelProps extends LevelDataProps> {
     fetchLevelData: (callback: Callback<LevelProps>) => void
     documentTitle: (levelProps: LevelProps) => string
     pageAliases?: ReadonlyMap<PagesEnum, PagesEnum>
+    pageLabels?: ReadonlyMap<PagesEnum, string>
 }
 
 interface Props<LevelProps extends LevelDataProps> extends BaseLevelLayoutProps<LevelProps> {
@@ -65,6 +66,7 @@ const LevelLayout = <LevelProps extends LevelDataProps>(props: Props<LevelProps>
     const leftMenu = <>
             {(levelProps !== undefined) ? props.topLeftMenu(levelProps, setPage): <></>}
             <LeftMenu pages={Array.from(props.pagesMap.keys()).filter(p => (p !== PagesEnum.PROMOTIONS && p !== PagesEnum.TEAM_SEARCH && /*TODO */  p !== PagesEnum.TEAM_COMPARSION))} 
+                    pageLabels={props.pageLabels}
                     callback={leaguePage => setPage(leaguePage)}
                     title='menu.statistics'/>
             <LeftMenu pages={[PagesEnum.TEAM_SEARCH]} 
