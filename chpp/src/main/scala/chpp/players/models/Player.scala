@@ -56,24 +56,24 @@ object PlayerPart extends BaseXmlMapper {
 }
 
 case class PlayerSkills(staminaSkill: Int,
-                        keeperSkill: Int,
-                        playmakerSkill: Int,
-                        scorerSkill: Int,
-                        passingSkill: Int,
-                        wingerSkill: Int,
-                        defenderSkill: Int,
-                        setPiecesSkill: Int)
+                         keeperSkill: Option[Int],
+                         playmakerSkill: Option[Int],
+                         scorerSkill: Option[Int],
+                         passingSkill: Option[Int],
+                         wingerSkill: Option[Int],
+                         defenderSkill: Option[Int],
+                         setPiecesSkill: Option[Int])
 
 object PlayerSkills extends BaseXmlMapper {
   implicit val reader: XmlReader[PlayerSkills] = (
     (__ \ "StaminaSkill").read[Int],
-    (__ \ "KeeperSkill").read[Int],
-    (__ \ "PlaymakerSkill").read[Int],
-    (__ \ "ScorerSkill").read[Int],
-    (__ \ "PassingSkill").read[Int],
-    (__ \ "WingerSkill").read[Int],
-    (__ \ "DefenderSkill").read[Int],
-    (__ \ "SetPiecesSkill").read[Int],
+    (__ \ "KeeperSkill").read[Int].optional,
+    (__ \ "PlaymakerSkill").read[Int].optional,
+    (__ \ "ScorerSkill").read[Int].optional,
+    (__ \ "PassingSkill").read[Int].optional,
+    (__ \ "WingerSkill").read[Int].optional,
+    (__ \ "DefenderSkill").read[Int].optional,
+    (__ \ "SetPiecesSkill").read[Int].optional,
   ).mapN(apply)
 }
 
