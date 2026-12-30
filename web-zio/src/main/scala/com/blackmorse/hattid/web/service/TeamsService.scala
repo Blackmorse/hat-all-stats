@@ -3,7 +3,7 @@ package com.blackmorse.hattid.web.service
 import chpp.commonmodels.MatchType
 import chpp.teamdetails.models.{Team, TeamDetails}
 import com.blackmorse.hattid.web.databases.requests.matchdetails.{ClubBestMatchesRequest, SeriesTeamRatingsRequest, StrengthRatingsRequest}
-import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, RoundStrengthRatings, SeriesTeamRatings}
+import com.blackmorse.hattid.web.databases.requests.model.team.{CreatedSameTimeTeam, SeriesTeamRatings, StrengthRatingProfiles}
 import com.blackmorse.hattid.web.databases.requests.playerstats.player.LatestPlayerSnapshotsRequest
 import com.blackmorse.hattid.web.databases.requests.playerstats.team.{ClubDreamTeamRequest, HallOfFameRecordsRequest}
 import com.blackmorse.hattid.web.models.web.teams.{ClubBestMatch, ClubDreamTeamCandidate, ClubDreamTeamType}
@@ -130,37 +130,25 @@ class TeamsService{
       series = team.leagueLevelUnit
       leagueInfo <- ZIO.service[LeagueInfoServiceZIO]
       (season, standings) <- leagueInfo.currentSeason(leagueId).zipPar(chppService.leagueDetails(series.leagueLevelUnitId))
-      divisionCache <- ZIO.service[DivisionStrengthCache]
-      (divisionRatings, seriesRatings) <- divisionCache.get(season, leagueId, series.leagueLevel)
-        .zipPar(StrengthRatingsRequest.execute(season, leagueId, series.leagueLevel, Some(series.leagueLevelUnitId)))
-      round = seriesRatings.map(_.round).maxOption
+      round <- leagueInfo.lastRound(leagueId, season)
       leader = standings.teams.find(_.position == 1)
-      clubRatings = seriesRatings.filter(_.teamId == teamId)
-      leaderRatings = seriesRatings.filter(row => leader.exists(_.teamId == row.teamId))
+      divisionCache <- ZIO.service[DivisionStrengthCache]
+      (divisionRatings, seriesRatings) <- divisionCache.get(season, leagueId, series.leagueLevel, round)
+        .zipPar(StrengthRatingsRequest.execute(season, leagueId, series.leagueLevel, round,
+          series.leagueLevelUnitId, teamId, leader.map(_.teamId)))
     } yield {
-      def compare(inWindow: RoundStrengthRatings => Boolean): StrengthComparison =
+      def compare(profile: StrengthRatingProfiles => Option[StrengthProfile]): StrengthComparison =
         StrengthComparison(
-          averageStrength(clubRatings.filter(inWindow)),
-          averageStrength(divisionRatings.filter(inWindow)),
-          averageStrength(seriesRatings.filter(inWindow)),
-          averageStrength(leaderRatings.filter(inWindow))
+          seriesRatings.get("club").flatMap(profile),
+          profile(divisionRatings),
+          seriesRatings.get("series").flatMap(profile),
+          seriesRatings.get("leader").flatMap(profile)
         )
 
-      TeamStrengthRadar(season, round, leader.map(_.teamName),
-        seasonAverage = compare(row => round.exists(row.round <= _)),
-        latestRound = compare(row => round.contains(row.round)))
+      TeamStrengthRadar(season, Some(round), leader.map(_.teamName),
+        seasonAverage = compare(_.seasonAverage),
+        latestRound = compare(_.latestRound))
     }
-
-  private def averageStrength(rows: List[RoundStrengthRatings]): Option[StrengthProfile] = {
-    val count = rows.map(_.matchCount).sum
-    Option.when(count > 0) {
-      StrengthProfile(
-        rows.map(_.attackTotal).sum / count,
-        rows.map(_.defenseTotal).sum / count,
-        rows.map(_.midfieldTotal).sum / count
-      )
-    }
-  }
 
   def overviewHeader(teamId: Long): ZIO[ChppService & LeagueInfoServiceZIO & ClickhousePool, HattidError, TeamOverviewHeader] =
     for {
